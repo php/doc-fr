@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: 8c42bb41c9ecc3b278c4be82e4280f7bc9c36283 Maintainer: lacatoire Status: ready -->
+<!-- EN-Revision: 775c16fd7824ec73154928c1b5d5a129293e8004 Maintainer: lacatoire Status: ready -->
 
  <section xml:id="ini.core" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
   <title>Description des directives internes du &php.ini;</title>
@@ -148,7 +148,7 @@
         cette option de configuration pour pouvoir utiliser
         <userinput>&lt;?xml ?&gt;</userinput>. Sinon, il est possible de l'écrire
         à l'aide de PHP, par exemple : <userinput>&lt;?php echo '&lt;?xml
-        version="1.0"&gt;'; ?&gt;</userinput>. Si cette option est désactivée, il
+        version="1.0"?&gt;'; ?&gt;</userinput>. Si cette option est désactivée, il
         faut utiliser la version longue d'ouverture de balises PHP
         (<userinput>&lt;?php ?&gt;</userinput>).
        </para>
@@ -272,7 +272,7 @@
       <listitem>
        <simpara>
         Lorsque défini à <literal>1</literal>, le code d'assertion sera
-        généré (en mode développement). Lorsque défini à <literal>0</literal>,
+        généré et exécuté (en mode développement). Lorsque défini à <literal>0</literal>,
         le code d'assertion sera généré, mais sera ignoré (il ne sera pas
         exécuté) pendant l'exécution. Lorsque défini à <literal>-1</literal>,
         le code d'assertion ne sera pas généré, rendant ainsi les assertions
@@ -323,7 +323,7 @@
         Quand défini à 0, le hard timeout ne s'activera jamais.
        </para>
        <para>
-        Quand PHP termine d'un hard timeout, ça ressemblera à quelque chose du genre :
+        Lorsque PHP s'arrête à cause d'un hard timeout, le message ressemble à ceci :
         <screen>
 <![CDATA[
 Fatal error: Maximum execution time of 30+2 seconds exceeded (terminated) in Unknown on line 0
@@ -633,6 +633,39 @@ Hard memory limit of 201326592 bytes exhausted
   
   <section xml:id="ini.sect.performance">
    <title>Réglage de Performance</title>
+   <simpara>
+    Lorsque PHP résout un chemin du système de fichiers local en un chemin
+    absolu, en suivant les liens symboliques et en supprimant les composants
+    <literal>.</literal> et <literal>..</literal>, il stocke le résultat dans
+    le cache realpath. Ce cache est utilisé par
+    <link linkend="function.include">include</link> et
+    <link linkend="function.require">require</link>, par les fonctions de
+    système de fichiers telles que <function>fopen</function> travaillant sur
+    des fichiers locaux, et par <function>realpath</function>.
+   </simpara>
+   <simpara>
+    Le cache appartient au processus PHP, ou au thread dans une compilation
+    thread-safe, et n'est pas vidé à la fin d'une requête. Une entrée n'est
+    plus utilisée une fois qu'elle est plus ancienne que
+    <link linkend="ini.realpath-cache-ttl">realpath_cache_ttl</link> secondes.
+    Le cache entier est vidé après un appel réussi à
+    <function>unlink</function> ou <function>rmdir</function> sur un fichier
+    local, après un appel réussi à <function>rename</function> au sein du même
+    système de fichiers, et lorsque <function>clearstatcache</function> est
+    appelée avec le paramètre <parameter>clear_realpath_cache</parameter>
+    défini à &true; et sans <parameter>filename</parameter>.
+   </simpara>
+   <warning>
+    <simpara>
+     Lorsqu'un lien symbolique est modifié ou qu'un fichier est supprimé en
+     dehors du processus PHP courant, par exemple lors d'un déploiement qui
+     bascule un lien symbolique vers un nouveau répertoire de version, le
+     changement n'est pas pris en compte tant que les entrées du cache n'ont
+     pas expiré ou que le cache n'a pas été vidé. Jusque-là, PHP continue de
+     résoudre les chemins vers l'ancienne cible, et <function>realpath</function>
+     peut retourner un chemin qui n'existe pas.
+    </simpara>
+   </warning>
    <para>
     <table>
      <title>Réglage de Performance</title>
@@ -703,12 +736,13 @@ Hard memory limit of 201326592 bytes exhausted
        <type>int</type>
       </term>
       <listitem>
-       <para>
+       <simpara>
         Temps (en secondes) pour lequel persiste l'information du cache de
         realpath pour un fichier ou un répertoire donné. Pour des systèmes
         avec des fichiers qui changent peu souvent, il est recommandé d'augmenter
-        cette valeur.
-       </para>
+        cette valeur. Si elle est définie à <literal>0</literal>, les entrées
+        n'expirent jamais.
+       </simpara>
       </listitem>
      </varlistentry>
     </variablelist>
@@ -930,9 +964,9 @@ Hard memory limit of 201326592 bytes exhausted
       <listitem>
        <para>
         Quand cette directive est activée, les variables SERVER, REQUEST et ENV
-        sont créées lorsqu'elles sont utilisées : seulement si nécessaire.
-        Si ces variables ne sont pas utilisées dans un script, le script
-        verra un gain de performances.
+        sont créées lors de leur première utilisation (Just In Time) plutôt
+        qu'au démarrage du script. Si ces variables ne sont pas utilisées dans
+        un script, activer cette directive procure un gain de performances.
        </para>
        <warning>
         <para>
@@ -1009,7 +1043,7 @@ Hard memory limit of 201326592 bytes exhausted
        </simpara>
        <simpara>
         De façon générale,
-        <link linkend="ini.memory-limit">memory_limit</link> doit être plus grand
+        <link linkend="ini.memory-limit">memory_limit</link> devrait être plus grand
         que <parameter>post_max_size</parameter>.
        </simpara>
        
@@ -1138,8 +1172,7 @@ Hard memory limit of 201326592 bytes exhausted
       <listitem>
        <para>
         "UTF-8" est la valeur par défaut et celle-ci est
-        utilisée comme jeu de caractères par défaut pour les fonctions et modules.
-        PHP enverra toujours un jeu de caractères par défaut pour
+        utilisée comme encodage de caractères par défaut pour
         <function>htmlentities</function>,
         <function>html_entity_decode</function> et
         <function>htmlspecialchars</function> si le paramètre
@@ -1468,8 +1501,8 @@ include_path = ".:${USER}/pear/php"
         "<literal>php_admin_value open_basedir none</literal>".
        </para>
        <para>
-        Sous Windows, séparez les dossiers avec un point-virgule. Sous tous les
-        autres systèmes, séparez les dossiers avec des deux-points. Lors de l'utilisation
+        Sous Windows, les dossiers sont séparés par un point-virgule. Sous tous les
+        autres systèmes, ils sont séparés par des deux-points. Lors de l'utilisation
         d'Apache en module, les chemins de l'<option>open_basedir</option> depuis
         les dossiers parents sont maintenant automatiquement hérités.
        </para>
@@ -1495,7 +1528,7 @@ include_path = ".:${USER}/pear/php"
         <simpara>
          À partir de PHP 8.3.0, <option>open_basedir</option> n'accepte plus
          les chemins contenant le répertoire parent (<literal>..</literal>)
-         lorsqu'il est défini à l'exécution.
+         lorsqu'il est défini à l'exécution avec la fonction <function>ini_set</function>.
         </simpara>
        </note>
        <note>
@@ -1898,7 +1931,7 @@ include_path = ".:${USER}/pear/php"
         La taille maximale en octets d'un fichier téléversé.
        </para>
        <para>
-        <link linkend="ini.post-max-size">post_max_size</link> doit être plus large que cette valeur.
+        <link linkend="ini.post-max-size">post_max_size</link> doit être plus grand que cette valeur.
        </para>
        
        &ini.shorthandbytes;
@@ -1915,7 +1948,7 @@ include_path = ".:${USER}/pear/php"
        <para>
         Le nombre maximum de fichiers pouvant être envoyés simultanément.
         Les champs de téléversement laissés vides lors
-        de la soumission ne comptent plus dans le calcul de cette limite.
+        de la soumission ne comptent pas dans le calcul de cette limite.
        </para>
       </listitem>
      </varlistentry>
