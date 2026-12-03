@@ -1,13 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- $Revision$ -->
-<!-- EN-Revision: f0e6ac0428979cc3474c7087513904c58bc22c87 Maintainer: yannick Status: ready -->
-<!-- Reviewed: yes -->
+<!-- EN-Revision: cd7b68ef6d875369f7c2a7b8de30c55f00b0c029 Maintainer: yannick Status: ready -->
 
 <chapter xml:id="stream.examples">
  &reftitle.examples;
  <para>
   <example>
-   <title>Exemples avec <function>file_get_contents</function></title>
+   <title>Utilisation de <function>file_get_contents</function>
+    pour récupérer des données de plusieurs sources</title>
    <programlisting role="php">
 <![CDATA[
 <?php
@@ -48,8 +47,9 @@ if (!$sock) die("$errstr ($errno)\n");
 
 $data = "foo=" . urlencode("Value for Foo") . "&bar=" . urlencode("Value for Bar");
 
-fwrite($sock, "POST /form_action.php HTTP/1.0\r\n");
+fwrite($sock, "POST /form_action.php HTTP/1.1\r\n");
 fwrite($sock, "Host: secure.example.com\r\n");
+fwrite($sock, "Connection: close\r\n");
 fwrite($sock, "Content-type: application/x-www-form-urlencoded\r\n");
 fwrite($sock, "Content-length: " . strlen($data) . "\r\n");
 fwrite($sock, "Accept: */*\r\n");
@@ -82,7 +82,7 @@ fclose($sock);
  * Le fichier peut être lu en utilisant le gestionnaire compress.zlib
  * ou simplement décompressé en ligne de commande avec 'gzip -d foo-bar.txt.gz'
  */
-$fp = fopen("compress.zlib://foo-bar.txt.gz","w");
+$fp = fopen("compress.zlib://foo-bar.txt.gz", "wb");
 if (!$fp) die("Impossible de créer le fichier.");
 
 fwrite($fp, "Ceci est un test.\n");
@@ -99,10 +99,10 @@ fclose($fp);
   <para>
    L'exemple ci-dessous implémente un gestionnaire de protocole 
    <literal>var://</literal> qui permet d'écrire et lire une variable
-   globale en utilisant les fonctions standard de fichier, telle que
+   globale en utilisant les fonctions standard de fichier, telles que
    <function>fread</function>. Le protocole <literal>var://</literal>
-   implémenté ci-dessous, va, à partir d'une URL 
-   <literal>"var://foo"</literal> accéder à la variable globale 
+   implémenté ci-dessous va, à partir d'une URL
+   <literal>"var://foo"</literal>, accéder à la variable globale
    <literal>$GLOBALS["foo"]</literal>.
   </para>
   <para>
@@ -188,19 +188,20 @@ class VariableStream {
 
     function stream_metadata($path, $option, $var) 
     {
-  if($option == STREAM_META_TOUCH) {
-   $url = parse_url($path);
-         $varname = $url["host"];
-   if(!isset($GLOBALS[$varname])) {
-          $GLOBALS[$varname] = '';
-   }
-   return true;
-  }
-  return false;
+        if($option == STREAM_META_TOUCH) {
+            $url = parse_url($path);
+            $varname = $url["host"];
+            if(!isset($GLOBALS[$varname])) {
+                $GLOBALS[$varname] = '';
+            }
+            return true;
+        }
+        return false;
     }
 }
+
 stream_wrapper_register("var", "VariableStream")
-    or die("Failed to register protocol");
+    or die("Échec de l'enregistrement du protocole");
 
 $myvar = "";
 
