@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: 5e6ca803fc284739a7b1e7fba58b6b8466d5006f Maintainer: yannick Status: ready -->
+<!-- EN-Revision: e47f1ba769f318c3b0247105e113f4eb6b79821f Maintainer: yannick Status: ready -->
 
  <chapter xml:id="features.gc" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
   <title>Ramasse-miettes (Garbage Collection)</title>
@@ -46,7 +46,7 @@ $a = "new string";
     référence n'a été créée par le programmeur. Le compteur de références "refcount" est mis à
     <literal>1</literal> car il n'y a qu'un seul symbole qui utilise ce conteneur.
     Il est à noter que les références (c.-à-d. "is_ref" est &true;) avec "refcount"
-    <literal>1</literal>, sont traitées comme si elles n'étaient pas des
+    <literal>1</literal> sont traitées comme si elles n'étaient pas des
     références (c.-à-d. comme si "is_ref" était &false;). Si
     <link xlink:href="&url.xdebug;">Xdebug</link> est installé, il est possible d'afficher cette
     information en appelant <function>xdebug_debug_zval</function>.
@@ -213,7 +213,7 @@ a: (refcount=1, is_ref=0)=array (
     <para>
      La sortie Xdebug que nous voyons indique que l'ancien et le nouvel élément du tableau
      pointent maintenant tous deux vers un conteneur zval dont le "refcount" vaut <literal>2</literal>.
-     Même si la sortie XDebug montre deux conteneurs zval avec comme valeur 'life', ils sont les
+     Même si la sortie Xdebug montre deux conteneurs zval avec comme valeur 'life', ils sont les
      mêmes. La fonction <function>xdebug_debug_zval</function> ne montre pas cela, mais cela
      pourrait être constaté en affichant aussi le pointeur de mémoire.
     </para>
@@ -334,7 +334,7 @@ a: (refcount=2, is_ref=1)=array (
      Ceci peut ne pas être gênant si cela n'arrive qu'une ou deux fois, mais s'il y a des
      milliers, ou même des millions, de ces fuites mémoires, alors cela risque évidemment
      de devenir un problème important. C'est particulièrement problématique pour les scripts
-     qui durent longtemps, comme les démons pour lesquels la requête ne termine pour ainsi dire
+     qui durent longtemps, comme les démons pour lesquels la requête ne se termine pour ainsi dire
      jamais, ou encore dans de grosses suites de tests unitaires.
      Ce dernier cas a été rencontré en lançant les tests unitaires du composant Template de la
      bibliothèque eZ Components. Dans certains cas, la suite de tests nécessitait plus de 2Go de
@@ -344,7 +344,7 @@ a: (refcount=2, is_ref=1)=array (
   </sect1>
 
   <sect1 xml:id="features.gc.collecting-cycles">
-   <title>Nettoyage de Cycles</title>
+   <title>Nettoyage de cycles</title>
    <simpara>
     Traditionnellement, les mécanismes de comptage de références, comme utilisés auparavant
     dans PHP, ne savent pas gérer les fuites mémoires dues à des références circulaires ;
@@ -378,10 +378,10 @@ a: (refcount=2, is_ref=1)=array (
     sur la figure ci-dessus.
    </para>
    <para>
-    À l'étape B, l'algorithme lance une recherche sur toutes les racines possibles, afin de
+    À l'étape B, l'algorithme lance une recherche en profondeur sur toutes les racines possibles, afin de
     décrémenter de une unité les refcounts de toutes les zvals qu'il trouve, en faisant bien
     attention de ne pas décrémenter deux fois le refcount de la même zval (en les marquant
-    comme "grises"). À l'étape C, l'algorithme relance une recherche sur toutes les racines
+    comme "grises"). À l'étape C, l'algorithme relance une recherche en profondeur sur toutes les racines
     possibles et scrute la valeur de refcount de chaque zval. S'il trouve un refcount à zéro,
     la zval est marquée comme "blanche" (bleu sur la figure). S'il trouve une valeur supérieure à zéro,
     il annule la décrémentation du refcount en refaisant une recherche à partir de ce nœud, et les
@@ -395,16 +395,47 @@ a: (refcount=2, is_ref=1)=array (
     activé. Il existe cependant une option de &php.ini; pour changer cela :
     <link linkend="ini.zend.enable-gc">zend.enable_gc</link>.
    </para>
-   <para>
+   <simpara>
     Lorsque le ramasse-miettes est activé, l'algorithme de recherche des cycles
-    décrit ci-dessus est exécuté à chaque fois que le tampon est plein. Le tampon de
-    racines a une taille fixée à 10.000 racines (ce paramètre est changeable grâce à
-    <constant>GC_THRESHOLD_DEFAULT</constant> dans <literal>Zend/zend_gc.c</literal>
-    dans le code source de PHP, une recompilation est donc nécessaire). Si le ramasse-miettes
-    est désactivé, la recherche des cycles l'est aussi. Cependant, les racines
-    possibles seront toujours enregistrées dans le tampon, ceci ne dépend pas de l'activation
-    du ramasse-miettes.
-   </para>
+    décrit ci-dessus est exécuté à chaque fois que le nombre de racines placées
+    dans le tampon atteint le seuil de collecte. Par défaut, ce seuil est
+    initialement de 10.000 racines possibles (valeur contrôlée par la constante
+    <constant>GC_THRESHOLD_DEFAULT</constant> dans
+    <literal>Zend/zend_gc.c</literal>), et s'appuie sur un tampon de racines
+    redimensionné dynamiquement (16.384 emplacements au départ).
+   </simpara>
+   <simpara>
+    Après chaque exécution automatique de la collecte, PHP ajuste dynamiquement
+    le seuil en fonction de l'efficacité de cette exécution. Si moins de 100
+    valeurs ont été collectées, ou si le nombre de racines restantes est toujours
+    supérieur ou égal au seuil courant, le seuil est augmenté de 10.000 (jusqu'à
+    1.000.000.000), et le tampon de racines est agrandi si nécessaire. Sinon, si
+    le seuil est supérieur à la valeur par défaut, il est diminué de 10.000,
+    jusqu'à revenir à cette valeur par défaut. Le seuil courant et la capacité du
+    tampon peuvent être consultés avec <function>gc_status</function>.
+   </simpara>
+   <note>
+    <simpara>
+     Avec les SAPI qui traitent plusieurs requêtes dans le même processus ou
+     thread de travail (comme PHP-FPM, <literal>mod_php</literal> ou le serveur
+     web interne), le seuil de collecte ajusté et l'allocation du tampon de
+     racines ne sont pas réinitialisés entre les requêtes. Alors que les racines
+     placées dans le tampon et les compteurs propres à la requête (comme
+     <literal>runs</literal> et <literal>collected</literal>) sont réinitialisés
+     à chaque requête, le seuil et la taille du tampon persistent pendant toute
+     la durée de vie du processus de travail. Une requête qui conserve de
+     nombreux objets actifs peut élever le seuil du processus de travail, de
+     sorte que les requêtes suivantes traitées par celui-ci ne déclencheront pas
+     le ramasse-miettes automatiquement tant qu'elles n'auront pas atteint ce
+     seuil plus élevé.
+    </simpara>
+   </note>
+   <simpara>
+    Lorsque le ramasse-miettes est désactivé, l'algorithme de recherche des
+    cycles n'est jamais exécuté. Cependant, les racines possibles sont toujours
+    enregistrées dans le tampon, que le mécanisme de ramasse-miettes soit activé
+    ou non par ce paramètre de configuration.
+   </simpara>
    <para>
     Si le tampon est plein alors que le mécanisme de nettoyage est désactivé, les racines
     ne seront plus enregistrées. Ces racines ne seront donc jamais analysées par l'algorithme,
@@ -512,7 +543,7 @@ for ( $i = 0; $i <= 100000; $i++ )
      est trouvée : la variable qui a été supprimée. Lorsque le tampon de racines est plein après
      10.000 itérations (avec un total de 10.000 racines possibles), le mécanisme de collecte des
      déchets entre en jeu et libère la mémoire associée à ces racines probables. Cela se voit
-     très clairement sur les graphes d'utilisation mémoire de PHP 5.3. Après chaque 10.000
+     très clairement sur les graphes d'utilisation mémoire de PHP 5.3. Toutes les 10.000
      itérations, le mécanisme se déclenche et libère la mémoire associée aux variables circulairement
      référencées. Le mécanisme en question n'a pas énormément de travail dans cet exemple, parce que
      la structure qui a fui est extrêmement simple.
@@ -564,7 +595,7 @@ echo memory_get_peak_usage(), "\n";
       <programlisting role="shell">
 <![CDATA[
 time php -dzend.enable_gc=0 -dmemory_limit=-1 -n example2.php
-# and
+# et
 time php -dzend.enable_gc=1 -dmemory_limit=-1 -n example2.php
 ]]>
       </programlisting>
@@ -573,7 +604,7 @@ time php -dzend.enable_gc=1 -dmemory_limit=-1 -n example2.php
     <para>
      Sur ma machine, la première commande semble durer tout le temps 10,7 secondes,
      alors que la seconde commande prend environ 11,4 secondes. Cela correspond à un ralentissement
-     de 7% approximativement. Cependant, la quantité totale de mémoire utilisée par le script est réduite
+     de 7% approximativement. Cependant, la quantité maximale de mémoire utilisée par le script est réduite
      de 98%, passant de 931Mo à 10Mo. Ce benchmark n'est pas très scientifique ou même
      représentatif d'applications réelles, mais il démontre concrètement en quoi le mécanisme
      de collecte des déchets peut être utile au niveau de la consommation mémoire. Le bon point
