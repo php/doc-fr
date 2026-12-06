@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- $Revision$ -->
-<!-- EN-Revision: 0c9c2dd669fe9395eaa73d487fbd160f9057429a Maintainer: girgias Status: ready -->
-<!-- Reviewed: yes -->
+<!-- EN-Revision: a4ee21ca66a430ca6b3530105ddbca146ac24f21 Maintainer: girgias Status: ready -->
 <refentry xml:id="function.http-response-code" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
  <refnamediv>
   <refname>http_response_code</refname>
@@ -51,6 +49,53 @@
    environnement de serveur Web (mais uniquement si aucun état de réponse précédent
    n'a été défini).
   </para>
+  <simpara>
+   À partir de PHP 8.3.0, si <parameter>response_code</parameter> n'est pas
+   <literal>0</literal> et que les en-têtes ont déjà été envoyés, le code de
+   réponse n'est pas modifié, une erreur de niveau
+   <constant>E_WARNING</constant> est émise et &false; est retourné.
+  </simpara>
+  <simpara>
+   Si <parameter>response_code</parameter> n'est pas <literal>0</literal> et que
+   la ligne d'état a été définie avec <function>header</function>
+   (<literal>header('HTTP/...')</literal>), le fait que l'état envoyé au
+   client change ou non dépend de la SAPI, bien que les appels ultérieurs à
+   <function>http_response_code</function> retournent le nouveau code. À partir
+   de PHP 8.5.0, une erreur de niveau <constant>E_WARNING</constant> est émise
+   dans ce cas.
+  </simpara>
+ </refsect1>
+
+ <refsect1 role="changelog">
+  &reftitle.changelog;
+  <informaltable>
+   <tgroup cols="2">
+    <thead>
+     <row>
+      <entry>&Version;</entry>
+      <entry>&Description;</entry>
+     </row>
+    </thead>
+    <tbody>
+     <row>
+      <entry>8.5.0</entry>
+      <entry>
+       Émet désormais une erreur de niveau <constant>E_WARNING</constant> si
+       <parameter>response_code</parameter> n'est pas <literal>0</literal> et
+       que la ligne d'état a été définie avec <function>header</function>.
+      </entry>
+     </row>
+     <row>
+      <entry>8.3.0</entry>
+      <entry>
+       Émet désormais une erreur de niveau <constant>E_WARNING</constant> et
+       retourne &false; si <parameter>response_code</parameter> n'est pas
+       <literal>0</literal> et que les en-têtes ont déjà été envoyés.
+      </entry>
+     </row>
+    </tbody>
+   </tgroup>
+  </informaltable>
  </refsect1>
 
  <refsect1 role="examples">
@@ -85,13 +130,15 @@ int(404)
 <?php
 
 // Récupérer le code de réponse par défaut
-var_dump(http_response_code());
+$default = http_response_code();
 
-// Définir un code de réponse
-var_dump(http_response_code(201));
+// Définir un code de réponse, avant toute sortie
+$previous = http_response_code(201);
 
 // Récupérer le nouveau code de réponse
-var_dump(http_response_code());
+$current = http_response_code();
+
+var_dump($default, $previous, $current);
 ?>
 ]]>
     </programlisting>

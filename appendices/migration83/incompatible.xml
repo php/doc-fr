@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: 4de6272a1f15efc9e3df21d255965fd890da0d6f Maintainer: lacatoire Status: ready -->
+<!-- EN-Revision: fe9010471c661d64c08dd95908c3979038e8fb08 Maintainer: lacatoire Status: ready -->
 <sect1 xml:id="migration83.incompatible" xmlns:xlink="http://www.w3.org/1999/xlink">
  <title>Changement de rétrocompatibilité</title>
 
@@ -143,6 +143,56 @@
    Les fonctions C qui ont un type de retour de <type>void</type> retournent maintenant
    &null; au lieu de retourner l'objet suivant <literal>object(FFI\CData:void) { }</literal>.
   </para>
+ </sect2>
+
+ <sect2 xml:id="migration83.incompatible.mbstring">
+  <title>MBString</title>
+
+  <sect3 xml:id="migration83.incompatible.mbstring.invalid-sequences">
+   <title>Gestion des séquences d'octets invalides</title>
+   <simpara>
+    <function>mb_strlen</function> décode désormais la chaîne pour compter les
+    caractères, au lieu de déduire la longueur de chaque caractère à partir de
+    son premier octet.
+    Pour les chaînes contenant des séquences d'octets invalides, et pour
+    certaines chaînes dans les encodages <literal>SJIS-mac</literal>
+    (MacJapanese), <literal>SJIS-2004</literal>,
+    <literal>EUC-JP-2004</literal>, <literal>SJIS-Mobile#*</literal> et
+    <literal>UTF-8-Mobile#*</literal>, la longueur retournée peut différer de
+    celle des versions précédentes.
+    <function>mb_strimwidth</function> utilise la même longueur pour résoudre
+    son argument <parameter>start</parameter>, son résultat peut donc lui aussi
+    différer.
+    <function>mb_check_encoding</function> peut être utilisée pour détecter les
+    chaînes invalides.
+    Un changement connexe a été apporté dans PHP 8.3.2, voir
+    <link linkend="migration84.incompatible.mbstring">les changements de
+    MBString</link>.
+   </simpara>
+   <informalexample>
+    <programlisting role="php">
+<![CDATA[
+<?php
+// Un substitut UTF-16, qui n'est pas valide en UTF-8
+$string = "\xED\xA0\x80";
+
+var_dump(mb_strlen($string, 'UTF-8'));
+]]>
+    </programlisting>
+    &example.outputs.82;
+    <screen>
+<![CDATA[
+int(1)
+]]>
+    </screen>
+    &example.outputs.83;
+    <screen>
+<![CDATA[
+int(3)
+]]>
+    </screen>
+   </informalexample>
+  </sect3>
  </sect2>
 
  <sect2 xml:id="migration83.incompatible.opcache">
