@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: 9bf8b904f30d04adcccd3e202c9e870b79284789 Maintainer: lacatoire Status: ready -->
+<!-- EN-Revision: 4b7fc0571bd7e2f6b9f131ca8f69cd40883ee18e Maintainer: lacatoire Status: ready -->
 <refentry xml:id="uri-rfc3986-uri.getrawhost" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
  <refnamediv>
   <refname>Uri\Rfc3986\Uri::getRawHost</refname>
@@ -33,13 +33,25 @@
  <refsect1 role="examples">
   &reftitle.examples;
   <example xml:id="uri-rfc3986-uri.getrawhost.example.basic">
-   <title>Exemple simple avec <methodname>Uri\Rfc3986\Uri::getRawHost</methodname></title>
+   <title>Noms enregistrés</title>
+   <simpara>
+    La RFC 3986 traite ces hôtes comme des noms enregistrés. Le getter brut
+    conserve à la fois les lettres majuscules et les octets encodés en pourcentage.
+   </simpara>
    <programlisting role="php">
 <![CDATA[
 <?php
 $uri = new \Uri\Rfc3986\Uri("https://example.com");
+echo $uri->getRawHost(), "\n";
 
-echo $uri->getRawHost();
+$uri = new \Uri\Rfc3986\Uri("https://EXAMPLE.com/");
+echo $uri->getRawHost(), "\n";
+
+$uri = new \Uri\Rfc3986\Uri("https://%65xample.com/");
+echo $uri->getRawHost(), "\n";
+
+$uri = new \Uri\Rfc3986\Uri("https://3221225985/");
+echo $uri->getRawHost(), "\n";
 ?>
 ]]>
    </programlisting>
@@ -47,6 +59,130 @@ echo $uri->getRawHost();
    <screen>
 <![CDATA[
 example.com
+EXAMPLE.com
+%65xample.com
+3221225985
+]]>
+   </screen>
+   <simpara>
+    Les quatre octets de <literal>192.0.2.1</literal> forment un unique entier non
+    signé de 32 bits, le premier octet étant l'octet de poids fort.
+    Sa valeur décimale est <literal>3221225985</literal>. Certains clients réseau
+    interprètent donc ce nom numérique comme l'adresse IPv4.
+    Les applications qui restreignent les connexions par adresse IP doivent vérifier
+    l'adresse IP de destination utilisée par le client réseau.
+   </simpara>
+  </example>
+  <example xml:id="uri-rfc3986-uri.getrawhost.example.ipv4">
+   <title>Adresses IPv4</title>
+   <simpara>
+    La RFC 3986 reconnaît une adresse IPv4 comme quatre octets décimaux séparés par
+    des points, sans zéro non significatif. Le getter retourne cette forme décimale
+    pointée.
+   </simpara>
+   <programlisting role="php">
+<![CDATA[
+<?php
+$uri = new \Uri\Rfc3986\Uri("https://192.0.2.1/");
+echo $uri->getRawHost(), "\n";
+?>
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+192.0.2.1
+]]>
+   </screen>
+  </example>
+  <example xml:id="uri-rfc3986-uri.getrawhost.example.ipv6">
+   <title>Adresses IPv6</title>
+   <simpara>
+    Le getter brut conserve l'écriture et la casse de chaque adresse IPv6.
+    La seconde adresse est une adresse IPv6 mappée IPv4, avec un suffixe décimal pointé.
+   </simpara>
+   <programlisting role="php">
+<![CDATA[
+<?php
+$uri = new \Uri\Rfc3986\Uri("https://[2001:0DB8:0:0:0:0:0:1]/");
+echo $uri->getRawHost(), "\n";
+
+$uri = new \Uri\Rfc3986\Uri("https://[::FFFF:192.0.2.1]/");
+echo $uri->getRawHost(), "\n";
+?>
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+[2001:0DB8:0:0:0:0:0:1]
+[::FFFF:192.0.2.1]
+]]>
+   </screen>
+  </example>
+  <example xml:id="uri-rfc3986-uri.getrawhost.example.ipvfuture">
+   <title>Une adresse IPvFuture</title>
+   <simpara>
+    Entre les crochets, un littéral IPvFuture commence par
+    <literal>v</literal>, suivi d'un ou plusieurs chiffres hexadécimaux pour
+    la version, d'un point, puis de l'adresse.
+    Le getter brut conserve l'écriture à l'intérieur des crochets.
+   </simpara>
+   <programlisting role="php">
+<![CDATA[
+<?php
+$uri = new \Uri\Rfc3986\Uri("https://[v1.Example:ABC]/");
+echo $uri->getRawHost(), "\n";
+?>
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+[v1.Example:ABC]
+]]>
+   </screen>
+  </example>
+  <example xml:id="uri-rfc3986-uri.getrawhost.example.empty">
+   <title>Un hôte vide</title>
+   <simpara>
+    Le <literal>//</literal> introduit une autorité. Le chemin commence au
+    slash suivant, donc l'hôte est la chaîne vide.
+   </simpara>
+   <programlisting role="php">
+<![CDATA[
+<?php
+$uri = new \Uri\Rfc3986\Uri("demo:///path");
+var_dump($uri->getRawHost());
+?>
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+string(0) ""
+]]>
+   </screen>
+  </example>
+  <example xml:id="uri-rfc3986-uri.getrawhost.example.absent">
+   <title>Aucun hôte</title>
+   <simpara>
+    Dans <literal>demo:/path</literal>, <literal>demo</literal> est le schéma
+    et <literal>/path</literal> est le chemin. Comme il n'y a pas d'autorité,
+    le getter retourne &null;.
+   </simpara>
+   <programlisting role="php">
+<![CDATA[
+<?php
+$uri = new \Uri\Rfc3986\Uri("demo:/path");
+var_dump($uri->getRawHost());
+?>
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+NULL
 ]]>
    </screen>
   </example>
