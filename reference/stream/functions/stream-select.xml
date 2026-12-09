@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: 3e6082f609ead63cfa7b33a06d8e0c723d51bc65 Maintainer: lacatoire Status: ready -->
+<!-- EN-Revision: e170077705060040fee83f87b2775ce8156e8f77 Maintainer: lacatoire Status: ready -->
 <refentry xml:id="function.stream-select" xmlns="http://docbook.org/ns/docbook">
  <refnamediv>
   <refname>stream_select</refname>
@@ -14,10 +14,11 @@
    <methodparam><type class="union"><type>array</type><type>null</type></type><parameter role="reference">except</parameter></methodparam>
    <methodparam><type class="union"><type>int</type><type>null</type></type><parameter>seconds</parameter></methodparam>
    <methodparam choice="opt"><type class="union"><type>int</type><type>null</type></type><parameter>microseconds</parameter><initializer>&null;</initializer></methodparam>
+   <methodparam choice="opt"><type class="union"><type>resource</type><type>null</type></type><parameter>context</parameter><initializer>&null;</initializer></methodparam>
   </methodsynopsis>
   <simpara>
-   <function>stream_select</function> accepte un tableau de flux et
-   attend que l'un d'entre eux change de statut. C'est l'équivalent de
+   <function>stream_select</function> accepte des tableaux de flux et
+   attend que ceux-ci changent de statut. C'est l'équivalent de
    <function>socket_select</function> pour les flux, mais les deux fonctions
    ne se comportent pas identiquement en tout point : elles ne signalent pas
    les arguments invalides de la même manière, et
@@ -105,11 +106,10 @@
         processeur au script.
        </para>
        <para>
-        Il est bien mieux de spécifier une valeur de quelques secondes, même
-        si l'on doit surveiller et exécuter différents codes de manière
-        simultanée. Par exemple, utiliser une valeur d'au moins 
-        <literal>200000</literal> microsecondes, l'on réduira considérablement
-        la consommation processeur du script.
+        Il est bien mieux de spécifier une valeur de quelques secondes ;
+        toutefois, s'il faut surveiller et exécuter d'autres codes de manière
+        simultanée, utiliser une valeur d'au moins <literal>200000</literal>
+        microsecondes aidera à réduire la consommation processeur du script.
        </para>
        <para>
         Il ne faut pas oublier que la valeur d'expiration est la durée maximale
@@ -128,6 +128,16 @@
       </para>
      </listitem>
     </varlistentry>
+    <varlistentry>
+     <term><parameter>context</parameter></term>
+     <listitem>
+      &ext.stream.context-error-handling;
+      <simpara>
+       L'avertissement émis lorsque l'appel système sous-jacent échoue n'est
+       pas affecté par ces options.
+      </simpara>
+     </listitem>
+    </varlistentry>
    </variablelist>
   </para>
  </refsect1>
@@ -136,8 +146,9 @@
   &reftitle.returnvalues;
   <para>
    En cas de succès, <function>stream_select</function> retourne
-   le nombre de flux qui ont évolué, ce qui peut être <literal>0</literal>, si 
-   le délai d'expiration a été atteint avant que les flux n'évoluent.
+   le nombre de flux contenus dans les tableaux modifiés, ce qui peut être
+   <literal>0</literal> si le délai d'expiration a été atteint avant que
+   les flux n'évoluent.
    En cas d'erreur, la fonction retourne &false; et un
    avertissement sera renvoyé (cela peut apparaître si l'appel
    système est interrompu par un signal entrant).
@@ -155,6 +166,12 @@
      </row>
     </thead>
     <tbody>
+     <row>
+      <entry>8.6.0</entry>
+      <entry>
+       Le paramètre optionnel <parameter>context</parameter> a été ajouté.
+      </entry>
+     </row>
      <row>
       <entry>8.1.0</entry>
       <entry>
@@ -174,13 +191,13 @@
     <para>
      Cet exemple surveille si des données arrivent pour être
      lues soit dans <parameter>$stream1</parameter>, soit dans
-     <parameter>$stream2</parameter>. Si le délai d'expiration
+     <parameter>$stream2</parameter>. Comme le délai d'expiration
      vaut &zero;, la fonction se termine immédiatement :
     </para>
     <programlisting role="php">
 <![CDATA[
 <?php
-/* Preparation du tableau de flux lecture */
+/* Préparation du tableau de flux en lecture */
 $read   = array($stream1, $stream2);
 $write  = NULL;
 $except = NULL;
@@ -226,7 +243,7 @@ stream_select($r, $w, $e, 0);
 <?php
 $e = NULL;
 if (false === stream_select($r, $w, $e, 0)) {
-    echo "stream_select() failed\n";
+    echo "stream_select() a échoué\n";
 }
 ?>
 ]]>
@@ -260,14 +277,9 @@ if (false === stream_select($r, $w, $e, 0)) {
   <note>
    <title>Compatibilité Windows</title>
    <para>
-    Utiliser la fonction <function>stream_select</function>
-    sur un pointeur de fichier retourné par <function>proc_open</function>
-    échoue et retourne &false; sous Windows.
-   </para>
-   <para>
-    <constant>STDIN</constant> depuis une console change son statut dès que
-    <emphasis>n'importe</emphasis> quels événements d'entrées sont disponibles,
-    mais lire depuis un flux peut toujours être bloquant.
+    <constant>STDIN</constant> depuis une console change de statut dès
+    qu'un événement d'entrée, <emphasis>quel qu'il soit</emphasis>, est
+    disponible, mais la lecture depuis le flux peut toujours être bloquante.
    </para>
   </note>
  </refsect1>
@@ -277,6 +289,7 @@ if (false === stream_select($r, $w, $e, 0)) {
   <simplelist>
    <member><function>stream_set_blocking</function></member>
    <member><function>socket_select</function></member>
+   <member><classname>Io\Poll\Context</classname></member>
   </simplelist>
  </refsect1>
 </refentry>

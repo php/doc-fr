@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: 22583751fbfdaa3eaa41aeb6470d1343f5cb2c78 Maintainer: Fan2Shrek Status: ready -->
-<!-- Reviewed: yes -->
+<!-- EN-Revision: dde5ffa8057cc7a5a8fd1071578abc7b434dcdad Maintainer: Fan2Shrek Status: ready -->
 <refentry xml:id="sqlite3.setauthorizer" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
  <refnamediv>
   <refname>SQLite3::setAuthorizer</refname>
@@ -63,14 +62,14 @@
       <row><entry><constant>SQLite3::DROP_TRIGGER</constant></entry><entry>Nom du déclencheur</entry><entry>Nom de la table</entry></row>
       <row><entry><constant>SQLite3::DROP_VIEW</constant></entry><entry>Nom de la vue</entry><entry>&null;</entry></row>
       <row><entry><constant>SQLite3::INSERT</constant></entry><entry>Nom de la table</entry><entry>&null;</entry></row>
-      <row><entry><constant>SQLite3::PRAGMA</constant></entry><entry>Nom Pragma</entry><entry>Le premier argument passé au pragma, ou &null;</entry></row>
+      <row><entry><constant>SQLite3::PRAGMA</constant></entry><entry>Nom du pragma</entry><entry>Le premier argument passé au pragma, ou &null;</entry></row>
       <row><entry><constant>SQLite3::READ</constant></entry><entry>Nom de la table</entry><entry>Nom de la colonne</entry></row>
       <row><entry><constant>SQLite3::SELECT</constant></entry><entry>&null;</entry><entry>&null;</entry></row>
       <row><entry><constant>SQLite3::TRANSACTION</constant></entry><entry>Opération</entry><entry>&null;</entry></row>
       <row><entry><constant>SQLite3::UPDATE</constant></entry><entry>Nom de la table</entry><entry>Nom de la colonne</entry></row>
-      <row><entry><constant>SQLite3::ATTACH</constant></entry><entry>Filename</entry><entry>&null;</entry></row>
+      <row><entry><constant>SQLite3::ATTACH</constant></entry><entry>Nom du fichier</entry><entry>&null;</entry></row>
       <row><entry><constant>SQLite3::DETACH</constant></entry><entry>Nom de la base de données</entry><entry>&null;</entry></row>
-      <row><entry><constant>SQLite3::ALTER_TABLE</constant></entry><entry>Nom Database</entry><entry>Nom de la table</entry></row>
+      <row><entry><constant>SQLite3::ALTER_TABLE</constant></entry><entry>Nom de la base de données</entry><entry>Nom de la table</entry></row>
       <row><entry><constant>SQLite3::REINDEX</constant></entry><entry>Nom de l'index</entry><entry>&null;</entry></row>
       <row><entry><constant>SQLite3::ANALYZE</constant></entry><entry>Nom de la table</entry><entry>&null;</entry></row>
       <row><entry><constant>SQLite3::CREATE_VTABLE</constant></entry><entry>Nom de la table</entry><entry>Nom du module</entry></row>
@@ -107,7 +106,7 @@
   <para>
    Lorsqu'une table est référencée par un <literal>SELECT</literal> mais aucune valeur de colonne n'est extraite de
    cette table (par exemple dans une requête comme <literal>"SELECT count(*) FROM table"</literal>), alors la fonction
-   de rappel de l'autorisateur est invoquée une fois pour cette table avec un nom de colonne qui est une chaîne vide.
+   de rappel de l'autorisateur <constant>SQLite3::READ</constant> est invoquée une fois pour cette table avec un nom de colonne qui est une chaîne vide.
   </para>
   <para>
    Si le code d'action est <constant>SQLite3::DELETE</constant> et que la fonction de rappel retourne
@@ -115,7 +114,7 @@
    désactivée et toutes les lignes sont supprimées individuellement.
   </para>
   <para>
-   Seul un seul autorisateur peut être en place sur une connexion de base de données à la fois. Chaque appel à
+   Un seul autorisateur peut être en place sur une connexion de base de données à la fois. Chaque appel à
    <methodname>SQLite3::setAuthorizer</methodname> remplace l'appel précédent. Désactivez l'autorisateur en installant
    un rappel &null;. L'autorisateur est désactivé par défaut.
   </para>
@@ -170,11 +169,12 @@
   &reftitle.examples;
   <example>
    <title>Exemple de <methodname>SQLite3::setAuthorizer</methodname></title>
-   <para>
+   <simpara>
      Ceci n'autorise que l'accès en lecture, et seules certaines colonnes de la table
      <literal>users</literal> seront retournées. Les autres colonnes seront remplacées par
-     &null;.
-   </para>
+     &null;. L'instruction <literal>SELECT</literal> elle-même doit aussi être autorisée,
+     car SQLite la soumet à l'autorisateur avant toute colonne.
+   </simpara>
    <programlisting role="php">
 <![CDATA[
 <?php
@@ -185,6 +185,10 @@ $db->exec('INSERT INTO users VALUES (1, \'Pauline\', \'Snails4eva\');');
 $allowed_columns = ['id', 'name'];
 
 $db->setAuthorizer(function (int $action, ...$args) use ($allowed_columns) {
+    if ($action === SQLite3::SELECT) {
+        return SQLite3::OK;
+    }
+
     if ($action === SQLite3::READ) {
         list($table, $column) = $args;
 
@@ -198,7 +202,7 @@ $db->setAuthorizer(function (int $action, ...$args) use ($allowed_columns) {
     return SQLite3::DENY;
 });
 
-print_r($db->querySingle('SELECT * FROM users WHERE id = 1;'));
+print_r($db->querySingle('SELECT * FROM users WHERE id = 1;', true));
 ]]>
    </programlisting>
 
