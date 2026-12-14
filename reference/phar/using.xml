@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='utf-8'?>
-<!-- EN-Revision: 010e4847d0fc63155f19aa867ce3ca4f62ddecc2 Maintainer: jpauli Status: ready -->
+<!-- EN-Revision: f79bbf831bc00b1d6ca60e2d140e5cd7517ed692 Maintainer: jpauli Status: ready -->
 <chapter xml:id="phar.using" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
  <title>Utiliser les archives Phar</title>
 
@@ -19,6 +19,10 @@
 php applicationsympa.phar
   ]]>
  </screen>
+ <simpara>
+  Le contenu d'une archive peut être listé ou extrait avec
+  <link linkend="phar.command">l'outil en ligne de commande phar</link>.
+ </simpara>
  <para>
   L'utilisation d'une bibliothèque sous forme d'archive Phar est la
   même que n'importe quelle autre bibliothèque PHP :
@@ -89,9 +93,9 @@ try {
         $p = $p->convertToExecutable(Phar::TAR, Phar::GZ);
 
         // crée une transaction - rien n'est écrit dans nouveauphar.phar
-        // jusqu'à ce que stopBuffering() ne soit appelé, bien qu'un stockage temporaire soit requis
+        // jusqu'à ce que stopBuffering() soit appelé, bien qu'un stockage temporaire soit requis
         $p->startBuffering();
-        // ajoute tous les fichiers de /chemin/vers/leprojet dans le phar avec le préfixe "projet"
+        // ajoute tous les fichiers de /chemin/vers/leprojet dans le phar avec le préfixe "leprojet"
         $p->buildFromIterator(new RecursiveIteratorIterator(new RecursiveDirectoryIterator('/chemin/vers/leprojet')), '/chemin/vers/');
 
         // ajoute un nouveau fichier en utilisant l'API d'accès par tableau
@@ -114,7 +118,7 @@ try {
         $p->stopBuffering();
     }
 } catch (Exception $e) {
-    echo 'N\'a pas pu ouvrir le Phar: ', $e;
+    echo 'N\'a pas pu ouvrir le Phar : ', $e;
 }
 ?>
 ]]>
@@ -137,7 +141,7 @@ openssl_pkey_export($public, $pkey);
 ?>
    ]]>
   </programlisting>
-  doit être sauvegardée à part de l'archive phar qu'elle vérifie. Si l'archive phar est sauvegardée
+  doit être sauvegardée à côté de l'archive phar qu'elle vérifie. Si l'archive phar est sauvegardée
   en tant que <literal>/chemin/vers/mon.phar</literal>, la clé publique doit être sauvegardée en tant
   que <literal>/chemin/vers/mon.phar.pubkey</literal>, sans quoi phar ne sera pas capable de vérifier
   la signature OpenSSL.
@@ -150,13 +154,13 @@ openssl_pkey_export($public, $pkey);
   <function>Phar::mungServer</function> est utilisé pour modifier les valeurs du tableau <varname>$_SERVER</varname> afin de
   tromper les applications qui traitent ces valeurs. <function>Phar::interceptFileFuncs</function> dit à Phar d'intercepter les appels à
   <function>fopen</function>, <function>file_get_contents</function>, <function>opendir</function>, et
-  à toutes les fonctions basées sur stat (<function>file_exists</function>, <function>is_readable</function>, etc) et
+  à toutes les fonctions basées sur stat (<function>file_exists</function>, <function>is_readable</function>, etc.) et
   route tous les chemins relatifs vers les bons endroits de l'archive phar.
  </para>
  <para>
   Par exemple, empaqueter une version de la célèbre application phpMyAdmin dans une archive phar nécessite
   juste ce simple script et, dès lors, <literal>phpMyAdmin.phar.tar.php</literal> peut être accédé comme un fichier
-  classique à partir du serveur web, après avoir modifié le couple utilisateur/motdepasse :
+  classique à partir du serveur web, après avoir modifié le couple utilisateur/mot de passe :
  </para>
  <para>
   <informalexample>
@@ -168,10 +172,10 @@ copy('phpMyAdmin-2.11.3-english.tar.gz', 'phpMyAdmin.phar.tar.php');
 $a = new Phar('phpMyAdmin.phar.tar.php');
 $a->startBuffering();
 $a["phpMyAdmin-2.11.3-english/config.inc.php"] = '<?php
-/* Servers configuration */
+/* Configuration des serveurs */
 $i = 0;
 
-/* Server localhost (config:root) [1] */
+/* Serveur localhost (config:root) [1] */
 $i++;
 $cfg[\'Servers\'][$i][\'host\'] = \'localhost\';
 $cfg[\'Servers\'][$i][\'extension\'] = \'mysqli\';
@@ -182,7 +186,7 @@ $cfg[\'Servers\'][$i][\'user\'] = \'root\';
 $cfg[\'Servers\'][$i][\'password\'] = \'\';
 
 
-/* End of servers configuration */
+/* Fin de la configuration des serveurs */
 if (strpos(PHP_OS, \'WIN\') !== false) {
     $cfg[\'UploadDir\'] = getcwd();
 } else {
@@ -193,7 +197,7 @@ if (strpos(PHP_OS, \'WIN\') !== false) {
 $a->setStub('<?php
 Phar::interceptFileFuncs();
 Phar::webPhar("phpMyAdmin.phar", "phpMyAdmin-2.11.3-english/index.php");
-echo "phpMyAdmin is intended to be executed from a web browser\n";
+echo "phpMyAdmin doit être exécuté depuis un navigateur web\n";
 exit -1;
 __HALT_COMPILER();
 ');
@@ -208,9 +212,9 @@ $a->stopBuffering();
  <title>Utiliser les archives Phar : le flux phar</title>
  <para>
   Le flux Phar supporte totalement <function>fopen</function> pour les
-  lectures/écritures (pas les concaténations), <function>unlink</function>, <function>stat</function>,
-  <function>fstat</function>, <function>fseek</function>, <function>rename</function>,
-  et les opérations de flux sur les répertoires <function>opendir</function>, et <function>rmdir</function>
+  lectures/écritures (pas le mode ajout), <function>unlink</function>, <function>stat</function>,
+  <function>fstat</function>, <function>fseek</function>, <function>rename</function>
+  et les opérations de flux sur les répertoires <function>opendir</function> et <function>rmdir</function>
   et <function>mkdir</function>.
  </para>
  <para>
@@ -268,7 +272,7 @@ file_put_contents('phar://mon.phar/unfichier.php', 0, $context);
   Un chemin relatif empêcherait l'initialisation.
  </para>
  <para>
-  En supposant que <literal>$p</literal> est un objet initialisé de cette façon :
+  En supposant que <literal>$p</literal> soit un objet Phar initialisé de cette façon :
  </para>
  <para>
   <informalexample>
@@ -363,7 +367,7 @@ $f = file_get_contents('phar://monphar.phar/nimportequoi.txt');
   <classname>SplFileInfo</classname>
   et ajoute plusieurs méthodes pour manipuler les détails
   spécifiques à Phar d'un fichier contenu dans un Phar,
-  telles que manipuler la compression ou les métadonnées.
+  comme la compression ou les métadonnées.
  </para>
 </section>
 </chapter>
