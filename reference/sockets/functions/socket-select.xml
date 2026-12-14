@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: aa0883cdbb7f8f60ba05f412cce3c8e5afc98dbe Maintainer: yannick Status: ready -->
+<!-- EN-Revision: fabd2b6a497d2725cca0595d5bdee911ad2f8c79 Maintainer: yannick Status: ready -->
 <refentry xml:id="function.socket-select" xmlns="http://docbook.org/ns/docbook">
  <refnamediv>
   <refname>socket_select</refname>
-  <refpurpose>Exécute l'appel système select() sur un tableau de sockets avec une durée d'expiration</refpurpose>
+  <refpurpose>Exécute l'appel système select() sur des tableaux de sockets avec une durée d'expiration</refpurpose>
  </refnamediv>
 
  <refsect1 role="description">
@@ -17,10 +17,10 @@
    <methodparam choice="opt"><type>int</type><parameter>microseconds</parameter><initializer>0</initializer></methodparam>
   </methodsynopsis>
   <para>
-   <function>socket_select</function> accepte un tableau de sockets et
-   attend qu'elles changent de statut. Ceux qui sont familiers avec les
+   <function>socket_select</function> accepte des tableaux de sockets et
+   attend qu'ils changent de statut. Ceux qui sont familiers avec les
    sockets de BSD reconnaîtront dans ces tableaux de sockets les
-   jeux de pointeurs de fichiers. Trois tableaux indépendants
+   ensembles de descripteurs de fichiers. Trois tableaux indépendants
    de sockets sont surveillés.
   </para>
  </refsect1>
@@ -36,8 +36,8 @@
        Les sockets listés dans le paramètre <parameter>read</parameter>
        seront surveillés en lecture : pour savoir quand ils sont
        disponibles en lecture (plus précisément, si une lecture
-       ne va pas bloquer, en particulier, un socket a déjà
-       atteint une fin de fichier, auquel cas <function>socket_read</function>
+       ne va pas bloquer ; en particulier, un socket est aussi prêt
+       en fin de fichier, auquel cas <function>socket_read</function>
        retournera une chaîne de taille zéro).
       </para>
      </listitem>
@@ -65,7 +65,7 @@
      <listitem>
       <simpara>
        Les paramètres <parameter>seconds</parameter> et <parameter>microseconds</parameter>
-       ensembles forment le paramètre <literal>timeout</literal> (délai d'expiration).
+       ensemble forment le paramètre <literal>timeout</literal> (délai d'expiration).
        Le <literal>timeout</literal> est la durée maximale de temps avant que
        <function>socket_select</function> ne se termine.
        <parameter>seconds</parameter> peut être zéro, ce qui fera que
@@ -102,9 +102,9 @@
   <note>
    <para>
     À cause d'une limitation du moteur Zend actuel, il n'est pas possible
-    de passer une constante comme &null; directement comme paramètre à cette
-    fonction, qui attend une valeur par référence. À la place, utiliser
-    un tableau temporaire ou une expression dont le membre de gauche
+    de passer une constante comme &null; directement en paramètre à une
+    fonction qui attend ce paramètre par référence. À la place, utiliser
+    une variable temporaire ou une expression dont le membre de gauche
     est une variable temporaire :
     <example>
      <title>Passer &null; à <function>socket_select</function></title>
@@ -125,14 +125,14 @@ socket_select($r, $w, $e, 0);
   &reftitle.returnvalues;
   <simpara>
    En cas de succès, <function>socket_select</function> retourne le nombre de
-   sockets contenues dans les tableaux modifiés. Ce nombre peut être zéro si
+   sockets contenus dans les tableaux modifiés. Ce nombre peut être zéro si
    la durée maximale d'attente a été atteinte. En cas d'erreur, &false;
    est retourné. Le code d'erreur généré peut être obtenu en appelant la
    fonction <function>socket_last_error</function>.
   </simpara>
   <note>
    <para>
-    Il faut s'assurer bien d'utiliser l'opérateur <literal>===</literal>
+    Il faut bien s'assurer d'utiliser l'opérateur <literal>===</literal>
     lorsque l'on vérifie les erreurs. Étant donné que
     <function>socket_select</function> peut retourner 0, la comparaison
     avec &false; via <literal>==</literal> donnerait &true; :
@@ -174,16 +174,16 @@ if (false === socket_select($r, $w, $e, 0)) {
     <programlisting role="php">
 <![CDATA[
 <?php
-/* Prépare le tableau read (socket surveillées en lecture) */
+/* Prépare le tableau read (sockets surveillés en lecture) */
 $read   = array($socket1, $socket2);
 $write  = NULL;
 $except = NULL;
 $num_changed_sockets = socket_select($read, $write, $except, 0);
 
 if ($num_changed_sockets === false) {
-  /* Gestion des erreurs */
+    /* Gestion des erreurs */
 } else if ($num_changed_sockets > 0) {
-  /* Au moins une des sockets a été modifiée */
+    /* Il s'est passé quelque chose sur au moins un des sockets */
 }
 ?>
 ]]>
@@ -196,8 +196,8 @@ if ($num_changed_sockets === false) {
   &reftitle.notes;
   <note>
    <para>
-    Il faut se méfier des implémentations de sockets, qui doivent être manipulées avec
-    délicatesse. Quelques règles de base :
+    Il faut savoir que certaines implémentations de sockets doivent être
+    manipulées avec beaucoup de précaution. Quelques règles de base :
     <itemizedlist>
      <listitem>
       <simpara>
@@ -210,8 +210,9 @@ if ($num_changed_sockets === false) {
      <listitem>
       <simpara>
        Un socket ne doit pas être ajouté à l'un des tableaux en paramètre,
-       si on ne souhaite pas vérifier le résultat après l'appel à
-       <function>socket_select</function>. Après le retour de
+       si on ne souhaite pas vérifier son résultat après l'appel à
+       <function>socket_select</function> et réagir de manière appropriée.
+       Après le retour de
        <function>socket_select</function>, tous les sockets dans tous les
        tableaux doivent être vérifiés. Tout socket qui est disponible en
        écriture ou en lecture doit être utilisé pour écrire ou lire.
@@ -228,8 +229,8 @@ if ($num_changed_sockets === false) {
      <listitem>
       <simpara>
        Il est commun à la plupart des implémentations de socket que la seule
-       exception interceptée par les sockets dans le tableau
-       <parameter>except</parameter> soit le cas des données hors limites,
+       exception interceptée avec le tableau
+       <parameter>except</parameter> soit le cas des données hors bande,
        reçues par un socket.
       </simpara>
      </listitem>
