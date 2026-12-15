@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- $Revision$ -->
-<!-- EN-Revision: 5e41012cfdf8f2eff5fa56de446c7656afac536c Maintainer: yannick Status: ready -->
-<!-- Reviewed: yes -->
+<!-- EN-Revision: c66d32c87042720a3bc5edb975e906e624b69efe Maintainer: yannick Status: ready -->
 <refentry xml:id="function.oci-bind-by-name" xmlns="http://docbook.org/ns/docbook">
  <refnamediv>
   <refname>oci_bind_by_name</refname>
@@ -74,7 +72,7 @@
    Pour les liens <literal>IN</literal>, cette adresse doit contenir
    des données valides lors de l'appel à la fonction
    <function>oci_execute</function>. Ceci signifie que la variable liée
-   doit rester dans le contexte jusqu'à l'exécution. Si ce n'est pas le
+   doit rester dans la portée jusqu'à l'exécution. Si ce n'est pas le
    cas, des résultats non attendus peuvent survenir, ainsi que des erreurs
    de type "ORA-01460: unimplemented or unreasonable conversion requested".
    Pour les liens <literal>OUT</literal>, un symptôme peut être
@@ -111,7 +109,8 @@
       <para>
        Le marqueur, préfixé par deux-points, utilisé dans la requête.
        Les deux-points sont optionnels dans le paramètre
-       <parameter>param</parameter>.
+       <parameter>param</parameter>. Oracle n'utilise pas de points
+       d'interrogation pour les marqueurs.
       </para>
      </listitem>
     </varlistentry>
@@ -149,7 +148,7 @@
       </para>
       <para>
        S'il faut lier des types abstraits de données (LOB/ROWID/BFILE),
-       il faudra l'allouer dans un premier temps, avec
+       il faudra les allouer dans un premier temps, avec
        <function>oci_new_descriptor</function>. La longueur
        <parameter>length</parameter> ne sert pas pour ces types et
        devrait être fixée à -1.
@@ -224,13 +223,13 @@
         <listitem>
          <para>
           <constant>SQLT_RSET</constant> - pour les curseurs créés
-          avec la fonction <function>oci_new_cursor</function>;
+          avec la fonction <function>oci_new_cursor</function> ;
          </para>
         </listitem>
         <listitem>
          <para>
           <constant>SQLT_BOL</constant> ou <constant>OCI_B_BOL</constant>
-          - pour les booléens (requiert Oracle Database 12c)
+          - pour les BOOLEANs PL/SQL (requiert Oracle Database 12c)
          </para>
         </listitem>        
        </itemizedlist>
@@ -263,7 +262,7 @@
 $conn = oci_connect('hr', 'welcome', 'localhost/XE');
 if (!$conn) {
     $m = oci_error();
-    trigger_error(htmlentities($m['message']), E_USER_ERROR);
+    exit(htmlentities($m['message']));
 }
 
 $stid = oci_parse($conn,"INSERT INTO mytab (id, text) VALUES(:id_bv, :text_bv)");
@@ -274,7 +273,7 @@ oci_bind_by_name($stid, ":id_bv", $id);
 oci_bind_by_name($stid, ":text_bv", $text);
 oci_execute($stid);
 
-// La table contient maintenant : 1, 'Données à insérer  
+// La table contient maintenant : 1, 'Données à insérer     '
 
 ?>
 ]]>
@@ -284,7 +283,7 @@ oci_execute($stid);
 
   <para>
    <example>
-    <title>Une association avec de multiples appels</title>
+    <title>Une association unique pour plusieurs exécutions</title>
     <programlisting role="php">
 <![CDATA[
 <?php
@@ -295,7 +294,7 @@ oci_execute($stid);
 $conn = oci_connect('hr', 'welcome', 'localhost/XE');
 if (!$conn) {
     $m = oci_error();
-    trigger_error(htmlentities($m['message']), E_USER_ERROR);
+    exit(htmlentities($m['message']));
 }
 
 $a = array(1,3,5,7,11);  // Données à insérer
@@ -328,7 +327,7 @@ oci_close($conn);
 $conn = oci_connect('hr', 'welcome', 'localhost/XE');
 if (!$conn) {
     $m = oci_error();
-    trigger_error(htmlentities($m['message']), E_USER_ERROR);
+    exit(htmlentities($m['message']));
 }
 
 $sql = 'SELECT * FROM departments WHERE department_name = :dname AND location_id = :loc';
@@ -369,7 +368,7 @@ oci_close($conn);
 $conn = oci_connect("hr", "hrpwd", "localhost/XE");
 if (!$conn) {
     $m = oci_error();
-    trigger_error(htmlentities($m['message']), E_USER_ERROR);
+    exit(htmlentities($m['message']));
 }
 
 $sql = 'SELECT last_name FROM employees WHERE department_id = :didbv ORDER BY last_name';
@@ -407,12 +406,12 @@ oci_close($conn);
 $conn = oci_connect('hr', 'welcome', 'localhost/XE');
 if (!$conn) {
     $m = oci_error();
-    trigger_error(htmlentities($m['message']), E_USER_ERROR);
+    exit(htmlentities($m['message']));
 }
 
-// Trouve tous les critères qui commencent par 'South'
+// Trouve toutes les villes qui commencent par 'South'
 $stid = oci_parse($conn, "SELECT city FROM locations WHERE city LIKE :bv");
-$city = 'South%';  // '%' is a wildcard in SQL
+$city = 'South%';  // '%' est un joker en SQL
 oci_bind_by_name($stid, ":bv", $city);
 oci_execute($stid);
 oci_fetch_all($stid, $res);
@@ -444,10 +443,10 @@ oci_close($conn);
 $conn = oci_connect('hr', 'welcome', 'localhost/XE');
 if (!$conn) {
     $m = oci_error();
-    trigger_error(htmlentities($m['message']), E_USER_ERROR);
+    exit(htmlentities($m['message']));
 }
 
-// Trouve tous les critères qui contiennent 'ing'
+// Trouve toutes les villes qui contiennent 'ing'
 $stid = oci_parse($conn, "SELECT city FROM locations WHERE REGEXP_LIKE(city, :bv)");
 $city = '.*ing.*';
 oci_bind_by_name($stid, ":bv", $city);
@@ -488,14 +487,14 @@ oci_close($conn);
 $conn = oci_connect('hr', 'welcome', 'localhost/XE');
 if (!$conn) {
     $m = oci_error();
-    trigger_error(htmlentities($m['message']), E_USER_ERROR);
+    exit(htmlentities($m['message']));
 }
 
 $sql = 'SELECT last_name FROM employees WHERE employee_id in (:e1, :e2, :e3)';
 $stid = oci_parse($conn, $sql);
 $mye1 = 103;
 $mye2 = 104;
-$mye3 = NULL; // pretend we were not given this value
+$mye3 = NULL; // on fait comme si cette valeur n'avait pas été fournie
 oci_bind_by_name($stid, ':e1', $mye1);
 oci_bind_by_name($stid, ':e2', $mye2);
 oci_bind_by_name($stid, ':e3', $mye3);
@@ -533,7 +532,7 @@ oci_close($conn);
 $conn = oci_connect('hr', 'welcome', 'localhost/XE');
 if (!$conn) {
     $m = oci_error();
-    trigger_error(htmlentities($m['message']), E_USER_ERROR);
+    exit(htmlentities($m['message']));
 }
 
 $stid = oci_parse($conn, 'SELECT ROWID, name FROM mytab WHERE id = :id_bv FOR UPDATE');
@@ -544,7 +543,7 @@ $row = oci_fetch_array($stid, OCI_ASSOC+OCI_RETURN_NULLS);
 $rid = $row['ROWID'];
 $name = $row['NAME'];
 
-// Modification du nom en lettre majuscule & sauvegarde de cette modification
+// Modification du nom en majuscules & sauvegarde de cette modification
 $name = strtoupper($name);
 $stid = oci_parse($conn, 'UPDATE mytab SET name = :n_bv WHERE ROWID = :r_bv');
 oci_bind_by_name($stid, ':n_bv', $name);
@@ -578,7 +577,7 @@ oci_close($conn);
 $conn = oci_connect('hr', 'welcome', 'localhost/XE');
 if (!$conn) {
     $m = oci_error();
-    trigger_error(htmlentities($m['message']), E_USER_ERROR);
+    exit(htmlentities($m['message']));
 }
 
 $sql = "INSERT INTO mytab (id, name) VALUES(:id_bv, :name_bv)
@@ -648,7 +647,7 @@ oci_close($conn);
 $conn = oci_connect('hr', 'welcome', 'localhost/XE');
 if (!$conn) {
     $e = oci_error();
-    trigger_error(htmlentities($e['message']), E_USER_ERROR);
+    exit(htmlentities($e['message']));
 }
 
 $p = 8;
@@ -692,7 +691,7 @@ oci_close($conn);
 $conn = oci_connect('hr', 'welcome', 'localhost/XE');
 if (!$conn) {
     $e = oci_error();
-    trigger_error(htmlentities($e['message']), E_USER_ERROR);
+    exit(htmlentities($e['message']));
 }
 
 $p1 = 8;
@@ -733,7 +732,7 @@ oci_close($conn);
 $conn = oci_connect('hr', 'welcome', 'localhost/XE');
 if (!$conn) {
     $e = oci_error();
-    trigger_error(htmlentities($e['message']), E_USER_ERROR);
+    exit(htmlentities($e['message']));
 }
 
 $mykey = 12343;  // Clé arbitraire pour l'exemple ;
@@ -783,7 +782,7 @@ print '</table>';
 $conn = oci_connect('hr', 'welcome', 'localhost/XE');
 if (!$conn) {
     $e = oci_error();
-    trigger_error(htmlentities($e['message']), E_USER_ERROR);
+    exit(htmlentities($e['message']));
 }
 
 $plsql = 
@@ -851,7 +850,7 @@ foreach ($myarray as $key => $value)  {
     Ceci associe chaque clé à la valeur pointée par $value,
     aussi, toutes les variables associées pointent vers la
     valeur de la dernière itération de la boucle.
-    A la place, utiliser ceci :
+    À la place, utiliser ceci :
    </para>
    <informalexample>
      <programlisting role="php">
