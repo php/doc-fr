@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: b47e4bea197126359815c5e43403c4b77a0aaaa7 Maintainer: yannick Status: ready -->
-<!-- Reviewed: yes -->
+<!-- EN-Revision: f66801b86bb93a6bb5a51a12bf8012e2f586476a Maintainer: yannick Status: ready -->
 <refentry xml:id="function.xml-parse-into-struct" xmlns="http://docbook.org/ns/docbook">
  <refnamediv>
   <refname>xml_parse_into_struct</refname>
@@ -17,12 +16,11 @@
    <methodparam choice="opt"><type>array</type><parameter role="reference">index</parameter><initializer>&null;</initializer></methodparam>
   </methodsynopsis>
   <para>
-   Cette fonction analyse la chaîne
-   XML <parameter>data</parameter> et la place dans deux tableaux :
-   le premier <parameter>index</parameter> contient des pointeurs
+   Cette fonction analyse une chaîne XML et la place dans deux tableaux
+   parallèles, l'un (<parameter>index</parameter>) contenant des pointeurs
    sur la position des valeurs correspondantes dans le tableau
-   <parameter>values</parameter>. Ces deux paramètres sont
-   passés par références.
+   <parameter>values</parameter>. Ces deux derniers paramètres doivent être
+   passés par référence.
   </para>
  </refsect1>
 
@@ -69,11 +67,19 @@
 
  <refsect1 role="returnvalues">
   &reftitle.returnvalues;
-  <para>
-   <function>xml_parse_into_struct</function> retourne 0 si une
-   erreur survient et 1 en cas de succès. Ce n'est pas la même chose que &false;
-   et &true;, soyez prudent avec les opérateurs comme ===.
-  </para>
+  <simpara>
+   Retourne l'&integer; <literal>1</literal> en cas de succès ou
+   <literal>0</literal> en cas d'erreur d'analyse. Utiliser
+   <function>xml_get_error_code</function> et
+   <function>xml_error_string</function> pour obtenir des détails sur l'erreur
+   d'analyse.
+  </simpara>
+  <simpara>
+   Si <parameter>parser</parameter> est déjà en cours d'analyse, la fonction
+   émet une <constant>E_WARNING</constant> et retourne &false;. Cela peut se
+   produire lorsque la fonction est appelée depuis une fonction de rappel du
+   même analyseur.
+  </simpara>
  </refsect1>
 
  <refsect1 role="changelog">
@@ -168,13 +174,14 @@ Array
    </example>
   </para>
   <para>
-   L'analyse événementielle (comme celle d'expat), peut se
+   L'analyse événementielle (comme celle d'expat) peut se
    révéler complexe lorsque le document XML est complexe.
    <function>xml_parse_into_struct</function> ne génère pas
    d'objet de type DOM, mais il génère plutôt des
    structures qui peuvent être parcourues à la façon d'un arbre.
-   Considérons le fichier suivant, qui représente une petite base
-   de données XML :
+   Ainsi, il est facile de créer des objets représentant les données
+   du fichier XML. Considérons le fichier XML suivant, qui représente
+   une petite base de données d'informations sur des acides aminés :
    <example>
     <title>moldb.xml - Petite base de données moléculaires</title>
     <programlisting role="xml">
@@ -217,27 +224,29 @@ class AminoAcid {
     var $code;  // code à une lettre
     var $type;  // hydrophobique, chargé ou neutre
 
-    function __construct ($aa) {
+    function __construct ($aa)
+    {
         foreach ($aa as $k=>$v)
             $this->$k = $aa[$k];
     }
 }
 
-function readDatabase($filename) {
-    // lit la base de données xml des acides aminés 
+function readDatabase($filename)
+{
+    // lit la base de données XML des acides aminés
     $data = file_get_contents($filename);
     $parser = xml_parser_create();
-    xml_parser_set_option($parser,XML_OPTION_CASE_FOLDING,0);
-    xml_parser_set_option($parser,XML_OPTION_SKIP_WHITE,1);
-    xml_parse_into_struct($parser,$data,$values,$tags);
+    xml_parser_set_option($parser, XML_OPTION_CASE_FOLDING, 0);
+    xml_parser_set_option($parser, XML_OPTION_SKIP_WHITE, 1);
+    xml_parse_into_struct($parser, $data, $values, $tags);
     unset($parser);
 
     // boucle à travers les structures
     foreach ($tags as $key=>$val) {
         if ($key == "molecule") {
             $molranges = $val;
-            // each contiguous pair of array entries are the 
-            // lower and upper range for each molecule definition
+            // chaque paire d'entrées contiguës du tableau correspond aux
+            // bornes inférieure et supérieure de la définition d'une molécule
             for ($i=0; $i < count($molranges); $i+=2) {
                 $offset = $molranges[$i] + 1;
                 $len = $molranges[$i + 1] - $offset;
@@ -250,9 +259,11 @@ function readDatabase($filename) {
     return $tdb;
 }
 
-function parseMol($mvalues) {
-    for ($i=0; $i < count($mvalues); $i++)
+function parseMol($mvalues)
+{
+    for ($i=0; $i < count($mvalues); $i++) {
         $mol[$mvalues[$i]["tag"]] = $mvalues[$i]["value"];
+    }
     return new AminoAcid($mol);
 }
 
