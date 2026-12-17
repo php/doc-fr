@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: e47f1ba769f318c3b0247105e113f4eb6b79821f Maintainer: yannick Status: ready -->
+<!-- EN-Revision: 90f5163181b7310841f8766a8f19cd93df395721 Maintainer: yannick Status: ready -->
 
  <chapter xml:id="features.gc" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
   <title>Ramasse-miettes (Garbage Collection)</title>
@@ -332,7 +332,7 @@ a: (refcount=2, is_ref=1)=array (
     </para>
     <para>
      Ceci peut ne pas être gênant si cela n'arrive qu'une ou deux fois, mais s'il y a des
-     milliers, ou même des millions, de ces fuites mémoires, alors cela risque évidemment
+     milliers, ou même des millions, de ces fuites mémoire, alors cela risque évidemment
      de devenir un problème important. C'est particulièrement problématique pour les scripts
      qui durent longtemps, comme les démons pour lesquels la requête ne se termine pour ainsi dire
      jamais, ou encore dans de grosses suites de tests unitaires.
@@ -347,21 +347,23 @@ a: (refcount=2, is_ref=1)=array (
    <title>Nettoyage de cycles</title>
    <simpara>
     Traditionnellement, les mécanismes de comptage de références, comme utilisés auparavant
-    dans PHP, ne savent pas gérer les fuites mémoires dues à des références circulaires ;
+    dans PHP, ne savent pas gérer les fuites mémoire dues à des références circulaires ;
     cependant à partir de PHP 5.3.0, un algorithme synchrone issu de l'article
     <link xlink:href="&url.gc-paper;">Concurrent Cycle Collection in Reference Counted Systems</link>
     est utilisé pour répondre à ce problème particulier.
    </simpara>
-   <para>
-    Une explication complète du fonctionnement de l'algorithme irait un peu au-delà du cadre de cette section,
-    mais nous allons ici présenter les principes de base. Avant tout, nous allons établir quelques règles de base.
-    Si un refcount est incrémenté, le conteneur est toujours utilisé, donc pas nettoyé. Si le refcount
-    est décrémenté et atteint zéro, le conteneur zval peut être supprimé et la mémoire libérée. Premièrement, ceci signifie
-    que les cycles perturbateurs ne peuvent être créés que lorsque le refcount est décrémenté vers une valeur
-    différente de zéro. Ensuite, dans un cycle problématique, il est possible de détecter les déchets en
-    vérifiant s'il est possible ou non de décrémenter leur refcount de un, en vérifiant ensuite quelles zvals
-    ont un refcount à zéro.
-   </para>
+   <simpara>
+    Une explication complète du fonctionnement de l'algorithme irait un peu
+    au-delà du cadre de cette section, mais nous allons ici présenter les
+    principes de base. Avant tout, nous allons établir quelques règles de base.
+    Si un refcount est incrémenté, le conteneur est toujours utilisé, donc pas
+    nettoyé. Si le refcount est décrémenté et atteint zéro, le conteneur zval
+    peut être supprimé et la mémoire libérée. Premièrement, ceci signifie que
+    les cycles perturbateurs ne peuvent être créés que lorsque le refcount est
+    décrémenté vers une valeur différente de zéro. Pour rechercher les cycles
+    de déchets, l'algorithme soustrait temporairement les références internes
+    au graphe qu'il examine, puis vérifie les refcounts qui en résultent.
+   </simpara>
    <para>
      <mediaobject>
       <alt>Algorithme de collecte des déchets</alt>
@@ -377,18 +379,23 @@ a: (refcount=2, is_ref=1)=array (
     mécanisme de nettoyage n'intervient alors que lorsque le tampon est plein. Voir l'étape A
     sur la figure ci-dessus.
    </para>
-   <para>
-    À l'étape B, l'algorithme lance une recherche en profondeur sur toutes les racines possibles, afin de
-    décrémenter de une unité les refcounts de toutes les zvals qu'il trouve, en faisant bien
-    attention de ne pas décrémenter deux fois le refcount de la même zval (en les marquant
-    comme "grises"). À l'étape C, l'algorithme relance une recherche en profondeur sur toutes les racines
-    possibles et scrute la valeur de refcount de chaque zval. S'il trouve un refcount à zéro,
-    la zval est marquée comme "blanche" (bleu sur la figure). S'il trouve une valeur supérieure à zéro,
-    il annule la décrémentation du refcount en refaisant une recherche à partir de ce nœud, et les
-    marque comme "noires" à nouveau. Dans la dernière étape, D, l'algorithme parcourt tout le
-    tampon des racines et les supprime, tout en scrutant chaque zval ; toute zval marquée
-    comme "blanche" à l'étape précédente sera alors supprimée de la mémoire.
-   </para>
+   <simpara>
+    À l'étape B, l'algorithme lance une recherche en profondeur à partir de
+    toutes les racines possibles. Il marque chaque nœud visité en "gris" afin
+    que ses références sortantes ne soient traitées qu'une seule fois. Pour
+    chaque référence prise en compte par la recherche, il décrémente de un le
+    refcount du nœud cible, même si celui-ci est déjà gris. À l'étape C,
+    l'algorithme relance une recherche en profondeur à partir de chaque nœud
+    racine, pour vérifier à nouveau le refcount de chaque zval. S'il trouve un
+    refcount à zéro, la zval est marquée comme "blanche" (bleu sur la figure).
+    S'il trouve une valeur supérieure à zéro, il annule la décrémentation du
+    refcount en effectuant une recherche en profondeur à partir de ce point, et
+    ces zvals sont à nouveau marquées comme "noires". Dans la dernière étape,
+    D, l'algorithme parcourt le tampon des racines en retirant les racines zval
+    qu'il contient, tout en vérifiant quelles zvals ont été marquées comme
+    "blanches" à l'étape précédente. Toute zval marquée comme "blanche" sera
+    supprimée de la mémoire.
+   </simpara>
    <para>
     Maintenant que le fonctionnement global de l'algorithme est connu, nous allons
     voir comment il a été intégré dans PHP. Par défaut, le ramasse-miettes de PHP est
