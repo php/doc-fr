@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: 344d0fe803ca92bb95bef3a730cfe99b690d279c Maintainer: lacatoire Status: ready -->
+<!-- EN-Revision: 7875267a8126e64e6e44cdbb00ed59ffb0e5fd00 Maintainer: lacatoire Status: ready -->
 
 <chapter xml:id="security.database" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
  <title>Sécurité des bases de données</title>
@@ -80,7 +80,7 @@
   <simpara>
    Les protocoles SSL/SSH protègent les données qui circulent entre
    le serveur et le client : SSL/SSH ne protège pas les données
-   une fois dans la base. SSL est un protocole en ligne.
+   une fois dans la base. SSL ne protège que les données en transit.
   </simpara>
   <simpara>
    Une fois que le pirate a obtenu l'accès direct à la base de données
@@ -182,8 +182,8 @@ $result = pg_query($conn, $query);
 ]]>
      </programlisting>
     </example>
-    Un utilisateur normal clique sur les boutons 'suivant' et 'précédent',
-    qui sont alors placés dans la variable <varname>$offset</varname>,
+    Un utilisateur normal clique sur les liens 'suivant' et 'précédent',
+    où la variable <varname>$offset</varname> est
     encodée dans l'<acronym>URL</acronym>. Le script s'attend à ce que la variable
     <varname>$offset</varname> soit alors un nombre. Cependant,
     il est possible de modifier l'<acronym>URL</acronym> en ajoutant une nouvelle valeur,
@@ -212,7 +212,7 @@ insert into pg_shadow(usename,usesysid,usesuper,usecatupd,passwd)
    </note>
    <para>
     Un moyen disponible pour accéder aux mots de passe est de contourner
-    la recherche de page. Ce que le pirate doit faire, c'est simplement
+    les pages de résultats de recherche. Ce que le pirate doit faire, c'est simplement
     voir si une variable du formulaire est utilisée dans la requête, et
     si elle est mal gérée. Ces variables peuvent avoir été configurées
     dans une page précédente pour être utilisées dans les clauses
@@ -264,7 +264,7 @@ $query = "UPDATE usertable SET pwd='$pwd' WHERE uid='$uid';";
    </example>
    Un internaute fourbe peut envoyer une valeur telle que
    <literal>' or uid like'%admin%</literal> dans <varname>$uid</varname>
-   pour modifier le mot de passe utilisateur, ou simplement, utiliser la
+   pour modifier le mot de passe de l'administrateur, ou simplement, utiliser la
    variable <varname>$pwd</varname> avec la valeur
    <literal>hehehe', trusted=100, admin='yes</literal>
    pour obtenir des droits supplémentaires. La requête devient alors :
@@ -286,7 +286,7 @@ $query = "UPDATE usertable SET pwd='hehehe', trusted=100, admin='yes' WHERE
    </informalexample>
    </para>
    <simpara>
-    Bien qu'il reste évident qu'un attaquant doit posséder au moins
+    Bien qu'il soit clair qu'un attaquant doit posséder au moins
     certaines connaissances sur l'architecture de la base de données pour mener une attaque réussie,
     obtenir ces informations est souvent très simple. Par exemple,
     le code peut faire partie d'un logiciel open-source et être disponible publiquement.
@@ -331,7 +331,7 @@ $result = mssql_query($query);
     </programlisting>
    </informalexample>
    MSSQL Server exécute les requêtes SQL en lot, y compris la commande
-   d'ajout d'un nouvel utilisateur à la base de données locale. Si cette
+   d'ajout d'un nouvel utilisateur à la base de données des comptes locaux. Si cette
    application fonctionnait en tant que <literal>sa</literal> et que le
    service MSSQLSERVER disposait d'un niveau de droits suffisant, le pirate
    disposerait désormais d'un compte avec accès au serveur.
@@ -370,7 +370,7 @@ $result = mssql_query($query);
    </para>
 
    <sect2 xml:id="security.database.avoiding">
-    <title>Techniques de contournement</title>
+    <title>Techniques de prévention</title>
     <para>
      La méthode recommandée pour éviter les injections SQL est de lier toutes les données
      via des requêtes préparées. L'utilisation de requêtes paramétrées n'est pas suffisante
@@ -412,7 +412,7 @@ La liaison de paramètres ne peut être utilisée que pour les données. Les aut
   Les attaques par injection SQL sont principalement basées sur l'exploitation du code qui n'a pas été écrit
   en tenant compte de la sécurité. Il ne faut jamais faire confiance à une entrée, en particulier
   côté client, même si elle provient d'une boîte de sélection,
-  d'un champ de saisie masqué ou d'un cookie. Le premier exemple montre qu'une telle requête simple peut causer des désastres.
+  d'un champ de saisie masqué ou d'un cookie. Le premier exemple montre qu'une requête aussi simple peut causer des désastres.
  </simpara>
 
  <para>
@@ -431,7 +431,7 @@ La liaison de paramètres ne peut être utilisée que pour les données. Les aut
      trouvées dans <link linkend="ref.var">Fonctions de variables</link> et
      dans <link linkend="ref.ctype">Fonctions de type de caractères</link>
      (par exemple <function>is_numeric</function>, <function>ctype_digit</function>
-     respectivement) et jusqu'à la
+     respectivement) et jusqu'au
      support des <link linkend="ref.pcre">Expressions régulières compatibles avec Perl</link>.
     </simpara>
    </listitem>
@@ -446,10 +446,10 @@ La liaison de paramètres ne peut être utilisée que pour les données. Les aut
    <listitem>
     <simpara>
      Si la couche de base de données ne supporte pas la liaison de variables, alors
-     il faut mettre chaque valeur fournie par l'utilisateur non numérique entre guillemets avec la fonction d'échappement de chaîne spécifique à la base de données (par exemple
+     il faut mettre chaque valeur non numérique fournie par l'utilisateur entre guillemets avec la fonction d'échappement de chaîne spécifique à la base de données (par exemple
      <function>mysql_real_escape_string</function>,
      <function>sqlite_escape_string</function>, etc.).
-     Les fonctions génériques comme <function>addslashes</function> ne sont utiles que dans un environnement très spécifique (par exemple MySQL dans un jeu de caractères à octets uniques avec <varname>NO_BACKSLASH_ESCAPES</varname> désactivé), il est donc
+     Les fonctions génériques comme <function>addslashes</function> ne sont utiles que dans un environnement très spécifique (par exemple MySQL dans un jeu de caractères mono-octet avec <varname>NO_BACKSLASH_ESCAPES</varname> désactivé), il est donc
      préférable de les éviter.
     </simpara>
    </listitem>
@@ -467,7 +467,7 @@ La liaison de paramètres ne peut être utilisée que pour les données. Les aut
    <simpara>
     À côté de ces conseils, il est recommandé d'enregistrer les requêtes, soit
     dans les scripts, soit dans la base elle-même, si elle le supporte.
-    Évidemment, cet enregistrement ne sera pas capable d'empêcher une attaque,
+    Cet enregistrement ne sera pas capable d'empêcher une attaque,
     mais permettra de retrouver l'application qui a été contournée. L'historique
     n'est pas utile en soi, mais par les informations qu'il
     contient. Plus il y a de détails, mieux c'est.
