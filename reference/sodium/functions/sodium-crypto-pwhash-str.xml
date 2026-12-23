@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: 96a8863cc0403bb23a99caff9a113b64f3524671 Maintainer: Fan2Shrek Status: ready -->
-<!-- Reviewed: yes -->
+<!-- EN-Revision: 364865c363c0ebce12dd4df6a185f7ff8e70c3cc Maintainer: Fan2Shrek Status: ready -->
 <refentry xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink" xml:id="function.sodium-crypto-pwhash-str">
  <refnamediv>
   <refname>sodium_crypto_pwhash_str</refname>
@@ -28,6 +27,7 @@
     <listitem>
      <simpara>
       <type>string</type> ; Le mot de passe pour lequel générer un hachage.
+      Un mot de passe vide est autorisé, mais émet un avertissement.
      </simpara>
     </listitem>
    </varlistentry>
@@ -35,7 +35,7 @@
     <term><parameter>opslimit</parameter></term>
     <listitem>
      <simpara>
-      Représente une quantité maximale de calculs à effectuer. Augmenter ce nombre fera que la fonction nécessitera plus de cycles CPU pour calculer une clé. Il existe des constantes disponibles pour définir la limite d'opérations à des valeurs appropriées en fonction de l'utilisation prévue, dans l'ordre de la force : <constant>SODIUM_CRYPTO_PWHASH_OPSLIMIT_INTERACTIVE</constant>, <constant>SODIUM_CRYPTO_PWHASH_OPSLIMIT_MODERATE</constant> et <constant>SODIUM_CRYPTO_PWHASH_OPSLIMIT_SENSITIVE</constant>.
+      Représente une quantité maximale de calculs à effectuer. Augmenter ce nombre fera que la fonction nécessitera plus de cycles CPU pour calculer une clé. Doit être supérieur ou égal à la valeur minimale supportée (actuellement 1). Il existe des constantes disponibles pour définir la limite d'opérations à des valeurs appropriées en fonction de l'utilisation prévue, dans l'ordre de la force : <constant>SODIUM_CRYPTO_PWHASH_OPSLIMIT_INTERACTIVE</constant>, <constant>SODIUM_CRYPTO_PWHASH_OPSLIMIT_MODERATE</constant> et <constant>SODIUM_CRYPTO_PWHASH_OPSLIMIT_SENSITIVE</constant>.
      </simpara>
     </listitem>
    </varlistentry>
@@ -43,7 +43,7 @@
     <term><parameter>memlimit</parameter></term>
     <listitem>
      <simpara>
-      La quantité maximale de RAM que la fonction utilisera, en octets. Il existe des constantes pour aider à choisir une valeur appropriée, dans l'ordre de la taille : <constant>SODIUM_CRYPTO_PWHASH_MEMLIMIT_INTERACTIVE</constant>, <constant>SODIUM_CRYPTO_PWHASH_MEMLIMIT_MODERATE</constant> et <constant>SODIUM_CRYPTO_PWHASH_MEMLIMIT_SENSITIVE</constant>. Typiquement, ces valeurs devraient être associées aux valeurs opslimit correspondantes.
+      La quantité maximale de RAM que la fonction utilisera, en octets. Doit être supérieur ou égal à la valeur minimale supportée (actuellement 8192 octets). Il existe des constantes pour aider à choisir une valeur appropriée, dans l'ordre de la taille : <constant>SODIUM_CRYPTO_PWHASH_MEMLIMIT_INTERACTIVE</constant>, <constant>SODIUM_CRYPTO_PWHASH_MEMLIMIT_MODERATE</constant> et <constant>SODIUM_CRYPTO_PWHASH_MEMLIMIT_SENSITIVE</constant>. Typiquement, ces valeurs devraient être associées aux valeurs opslimit correspondantes.
      </simpara>
     </listitem>
    </varlistentry>
@@ -53,7 +53,9 @@
  <refsect1 role="returnvalues">
   &reftitle.returnvalues;
   <simpara>
-   Renvoie le hachage de mot de passe.
+   Renvoie le hachage du mot de passe, sous forme de chaîne ASCII (sans octet
+   nul). Sa longueur est d'au plus 127 octets ; avec le format Argon2id actuel
+   et les paramètres interactifs, elle est de 97 octets.
   </simpara>
   <simpara>
    Pour produire le même hachage de mot de passe à partir du même mot de passe, les mêmes valeurs pour <parameter>opslimit</parameter> et <parameter>memlimit</parameter> doivent être utilisées.
@@ -61,6 +63,50 @@
    à la fonction <function>sodium_crypto_pwhash_str_verify</function> de vérifier le hachage sans
    avoir besoin de stockage séparé pour les autres paramètres.
   </simpara>
+ </refsect1>
+
+ <refsect1 role="errors">
+  &reftitle.errors;
+  <itemizedlist>
+   <listitem>
+    <simpara>
+     Lance une <exceptionname>ValueError</exceptionname> si
+     <parameter>opslimit</parameter> ou <parameter>memlimit</parameter> est
+     inférieur ou égal à 0, ou inférieur à la valeur minimale supportée.
+    </simpara>
+   </listitem>
+   <listitem>
+    <simpara>
+     Lance une <exceptionname>SodiumException</exceptionname> si le hachage ne
+     peut pas être calculé, par exemple si la mémoire disponible est
+     insuffisante.
+    </simpara>
+   </listitem>
+  </itemizedlist>
+ </refsect1>
+
+ <refsect1 role="changelog">
+  &reftitle.changelog;
+  <informaltable>
+   <tgroup cols="2">
+    <thead>
+     <row>
+      <entry>&Version;</entry>
+      <entry>&Description;</entry>
+     </row>
+    </thead>
+    <tbody>
+     <row>
+      <entry>8.6.0</entry>
+      <entry>
+       Une <exceptionname>ValueError</exceptionname> est désormais lancée
+       lorsqu'un argument est hors limites. Auparavant, une
+       <exceptionname>SodiumException</exceptionname> était lancée.
+      </entry>
+     </row>
+    </tbody>
+   </tgroup>
+  </informaltable>
  </refsect1>
 
   <refsect1 role="examples">
