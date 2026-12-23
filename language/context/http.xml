@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: cd7b68ef6d875369f7c2a7b8de30c55f00b0c029 Maintainer: jpauli Status: ready -->
+<!-- EN-Revision: a279e741d9d16e3a0f72656b75662b2c87ddac1b Maintainer: jpauli Status: ready -->
 
 <refentry xml:id="context.http" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink" annotations="verify_info:false" role="stream_context_option">
  <refnamediv>
@@ -51,10 +51,10 @@
        est activé.
       </para>
       <para>
-       Une chaîne de caractères doit contenir des paires <literal>Clé : valeur</literal>
+       Une chaîne de caractères doit contenir des paires <literal>Clé: valeur</literal>
        délimitées par <literal>\r\n</literal>, par exemple :
        <literal>"Content-Type: application/json\r\nConnection: close"</literal>.
-       Un tableau doit contenir une liste de paires <literal>Clé : valeur</literal>, par exemple :
+       Un tableau doit contenir une liste de paires <literal>Clé: valeur</literal>, par exemple :
        <literal>["Content-Type: application/json", "Connection: close"]</literal>.
       </para>
      </listitem>
@@ -219,6 +219,17 @@
       <simpara>
        Par défaut, vaut &null;.
       </simpara>
+      <caution>
+       <simpara>
+        Les analyseurs d'URL qui suivent des standards différents interprètent
+        les URL différemment. Valider une URL avec un analyseur puis la
+        récupérer avec un autre peut permettre de contourner la validation.
+        Cette option doit correspondre à l'analyseur utilisé pour la
+        validation. En particulier, l'analyseur par défaut, fondé sur
+        <function>parse_url</function>, ne suit aucun standard établi et
+        accepte des URL invalides.
+       </simpara>
+      </caution>
      </listitem>
     </varlistentry>
    </variablelist>
@@ -324,6 +335,38 @@ $context = stream_context_create([
 ]);
 
 $result = file_get_contents('http://example.com/', false, $context);
+]]>
+   </programlisting>
+  </example>
+  <example xml:id="context.http.example-uri-parser-class">
+   <title>Récupérer une URL avec l'analyseur utilisé pour vérifier son hôte</title>
+   <simpara>
+    <classname>Uri\WhatWg\Url</classname> traite l'antislash comme la fin de
+    l'hôte, tandis que l'analyseur par défaut prend l'hôte situé après le
+    <literal>@</literal>. Avec <parameter>uri_parser_class</parameter>, la
+    requête est envoyée à <literal>allowed.example</literal> ; sans cette
+    option, elle serait envoyée à <literal>other.example</literal>.
+   </simpara>
+   <programlisting role="php">
+<![CDATA[
+<?php
+
+$input = 'http://allowed.example\@other.example/';
+
+$url = new \Uri\WhatWg\Url($input);
+var_dump($url->getAsciiHost());            // string(15) "allowed.example"
+var_dump(parse_url($input, PHP_URL_HOST)); // string(13) "other.example"
+
+if ($url->getAsciiHost() === 'allowed.example') {
+    $context = stream_context_create([
+        'http' => [
+            'uri_parser_class' => \Uri\WhatWg\Url::class,
+        ],
+    ]);
+
+    $result = file_get_contents($input, false, $context);
+}
+?>
 ]]>
    </programlisting>
   </example>
