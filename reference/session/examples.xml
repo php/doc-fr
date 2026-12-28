@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: 4de6272a1f15efc9e3df21d255965fd890da0d6f Maintainer: lacatoire Status: ready -->
+<!-- EN-Revision: 42237f6eef50c1dc64ae4c6c42175a309901dd91 Maintainer: lacatoire Status: ready -->
 
 <appendix xml:id="session.examples" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
  &reftitle.examples;
@@ -24,7 +24,7 @@
     le sérialiser, et l'envoyer pour stockage au gestionnaire de sauvegarde de session.
    </para>
    <para>
-    Par défaut, PHP utilise en interne le gestionnaire de sauvegarde <parameter>files</parameter>
+    Par défaut, PHP utilise le gestionnaire de sauvegarde interne <parameter>files</parameter>
     qui est défini via la directive <link linkend="ini.session.save-handler">session.save_handler</link>.
     Les données de session seront sauvegardées sur le serveur à l'endroit spécifié par
     la directive de configuration <link linkend="ini.session.save-path">session.save_path</link>.
@@ -33,8 +33,8 @@
     Les sessions peuvent être démarrées manuellement en utilisant la fonction
     <function>session_start</function>. Si la directive de configuration
     <link linkend="ini.session.auto-start">session.auto_start</link> est définie à
-    <parameter>1</parameter>, une session démarrera automatiquement lors du début
-    de la demande.
+    <parameter>1</parameter>, une session démarrera automatiquement au démarrage
+    de la requête.
    </para>
    <para>
     Les sessions s'arrêtent automatiquement lorsque PHP a terminé d'exécuter un script, mais
@@ -76,10 +76,9 @@ unset($_SESSION['count']);
   <para>
    <caution>
     <para>
-     N'utiliser PAS la fonction <function>unset</function>
-     avec <varname>$_SESSION</varname> sous la forme
-     <literal>unset($_SESSION)</literal> sinon, cela rendra impossible
-     l'enregistrement de données dans la session en utilisant la super-globale
+     Il ne faut PAS détruire l'ensemble de <varname>$_SESSION</varname> avec
+     <literal>unset($_SESSION)</literal>, car cela rendrait impossible
+     l'enregistrement de variables de session en utilisant la superglobale
      <varname>$_SESSION</varname>.
     </para>
    </caution>
@@ -97,17 +96,17 @@ unset($_SESSION['count']);
     le fichier de session lorsqu'une session est ouverte via la fonction
     <function>session_start</function> ou implicitement via la directive
     de configuration <link linkend="ini.session.auto-start">session.auto_start</link>.
-    Une fois verrouillée, aucun autre script ne peut accéder au même fichier
+    Une fois ce fichier verrouillé, aucun autre script ne peut accéder au même fichier
     de session tant que la session n'a pas été fermée par le script
     l'ayant ouverte, ou tant que la fonction
     <function>session_write_close</function> n'a pas été appelée.
    </para>
    <para>
     Ceci peut être gênant pour les sites web utilisant AJAX et produisant
-    plusieurs requêtes concurrentes. La façon la plus simple pour contourner
+    plusieurs requêtes concurrentes. La façon la plus simple de contourner
     ce problème est d'appeler la fonction <function>session_write_close</function>
     dès lors que les modifications dans la session ont été effectuées,
-    de préférence en début de script. Il est possible d'aussi utiliser
+    de préférence en début de script. Il est également possible d'utiliser
     un autre gestionnaire de session qui supporte la concurrence.
    </para>
   </note>
@@ -115,38 +114,48 @@ unset($_SESSION['count']);
  
  <section xml:id="session.idpassing">
   <title>Passer l'identifiant de session (session ID)</title>
+  <simpara>
+   Il y a trois méthodes de propagation de l'identifiant de session,
+   vérifiées dans cet ordre :
+  </simpara>
+  <orderedlist>
+   <listitem>
+    <simpara>
+     Cookies
+    </simpara>
+   </listitem>
+   <listitem>
+    <simpara>
+     Paramètre d'URL
+    </simpara>
+   </listitem>
+   <listitem>
+    <simpara>
+     Paramètre POST
+    </simpara>
+   </listitem>
+  </orderedlist>
+  <simpara>
+   Le paramètre doit porter le nom de la session, tel que retourné par
+   <function>session_name</function>.
+  </simpara>
+  <simpara>
+   Par défaut, seuls les cookies sont utilisés : les paramètres d'URL et POST
+   sont ignorés, sauf si
+   <link linkend="ini.session.use-only-cookies">session.use_only_cookies</link>
+   est désactivée, ce qui est obsolète à partir de PHP 8.4.0.
+  </simpara>
   <para>
-   Il y a deux méthodes de propagation de l'identifiant de session :
-   <itemizedlist>
-    <listitem>
-     <simpara>
-      Cookies
-     </simpara>
-    </listitem>
-    <listitem>
-     <simpara>
-      Par URL
-     </simpara>
-    </listitem>
-   </itemizedlist>
-  </para>
-  <para>
-   Le module de session supporte les deux méthodes. Les cookies sont
-   optimaux, mais comme ils ne sont pas sûrs (tous les internautes
-   ne les acceptent pas), ils ne sont pas fiables. La seconde
-   méthode place l'identifiant de session directement dans les URL.
-  </para>
-  <para>
-   PHP est capable de faire cela de manière transparente.
-   Si l'option de compilation
-   <literal>session.use_trans_sid</literal> est activée, 
-   les URLs relatives seront modifiées pour contenir l'identifiant
+   PHP est capable de transformer les liens de manière transparente.
+   Si l'option d'exécution
+   <literal>session.use_trans_sid</literal> est activée,
+   les URI relatives seront modifiées pour contenir l'identifiant
    de session automatiquement.
    <note>
     <para>
      L'option <link linkend="ini.arg-separator.output">arg_separator.output</link>
      de &php.ini; permet de personnaliser le séparateur d'arguments.
-     Pour être complètement en accord avec les spécifications XHTML, spécifiez
+     Pour être complètement en accord avec les spécifications XHTML, il faut spécifier
      &amp;amp; ici.
     </para>
    </note>
@@ -154,8 +163,8 @@ unset($_SESSION['count']);
   <para>
    Alternativement, il est possible d'utiliser la constante <constant>SID</constant>
    qui est définie si la session a commencé. Si le client n'envoie pas un cookie de session
-   approprié, il aura la forme <literal>session_name=session_id</literal>.
-   Sinon, il vaudra une chaîne vide. Ainsi, il est possible de l'inclure dans tous les cas
+   approprié, elle aura la forme <literal>session_name=session_id</literal>.
+   Sinon, elle vaudra une chaîne vide. Ainsi, il est possible de l'inclure dans tous les cas
    dans l'URL.
   </para>
   <para>
@@ -189,7 +198,7 @@ if (empty($_SESSION['count'])) {
    </example>
   </para>
   <para>
-   La fonction <function>htmlspecialchars</function> est utilisée lors de l'affichage
+   La fonction <function>htmlspecialchars</function> peut être utilisée lors de l'affichage
    du <constant>SID</constant> dans le but de contrer les attaques XSS.
   </para>
   <para>
@@ -221,10 +230,10 @@ if (empty($_SESSION['count'])) {
   </para>
   <para>
    Les fonctions de rappel précisées dans <function>session_set_save_handler</function> sont
-   des méthodes appelées par PHP pendant le cycle de vie de la session: <parameter>open</parameter>,
+   des méthodes appelées par PHP pendant le cycle de vie de la session : <parameter>open</parameter>,
    <parameter>read</parameter>, <parameter>write</parameter> et <parameter>close</parameter>
    ainsi que les fonctions de ménage <parameter>destroy</parameter> pour supprimer une session
-   et <parameter>gc</parameter> pour une collecte périodique des ordures.
+   et <parameter>gc</parameter> pour le passage périodique du ramasse-miettes.
   </para>
   <para>
    Ainsi, PHP a toujours besoin d'un gestionnaire de sessions. Par défaut il s'agit du gestionnaire
@@ -235,21 +244,21 @@ if (empty($_SESSION['count'])) {
    <link linkend="ini.session.save-handler">session.save_handler</link>.
   </para>
   <para>
-   Lorsque la session démarre, PHP appelera en interne la fonction <parameter>open</parameter> du gestionnaire, suivie de
+   Lorsque la session démarre, PHP appellera en interne la fonction <parameter>open</parameter> du gestionnaire, suivie de
    <parameter>read</parameter> qui doit alors retourner une chaîne encodée exactement comme elle a été passée lors du stockage.
    Une fois que la fonction de rappel de <parameter>read</parameter> a retourné sa chaîne, PHP va alors la décoder
    et peupler la super-globale <varname>$_SESSION</varname> en conséquence.
   </para>
   <para>
-   Lorsque PHP se termine, (ou lorsque <function>session_write_close</function> est appelée), il va en
+   Lorsque PHP se termine (ou lorsque <function>session_write_close</function> est appelée), il va en
    interne encoder le contenu de <varname>$_SESSION</varname> et le passer avec l'ID de session à la
    fonction <parameter>write</parameter>. Après <parameter>write</parameter>, PHP invoquera <parameter>close</parameter>.
   </para>
   <para>
-   Lorsqu'une session est détruite, PHP appelera <parameter>destroy</parameter> avec l'ID de session.
+   Lorsqu'une session est détruite, PHP appellera <parameter>destroy</parameter> avec l'ID de session.
   </para>
   <simpara>
-   PHP appelera la fonction de rappel <parameter>gc</parameter> de temps en temps pour nettoyer
+   PHP appellera la fonction de rappel <parameter>gc</parameter> de temps en temps pour nettoyer
    les sessions expirées en fonction de leur
    temps de vie maximum. Cet appel devrait mener à la destruction des enregistrements dans
    le support de stockage qui n'ont pas été accédés depuis plus de <parameter>lifetime</parameter>.
