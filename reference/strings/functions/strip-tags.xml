@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- $Revision$ -->
-<!-- EN-Revision: 8cdc6621f9826d04abc3e50438c010804d7e8683 Maintainer: yannick Status: ready -->
-<!-- Reviewed: no -->
+<!-- EN-Revision: b7cbfb1eba06205ca96b931b535e3a4719c7ea47 Maintainer: yannick Status: ready -->
 <refentry xml:id="function.strip-tags" xmlns="http://docbook.org/ns/docbook">
  <refnamediv>
   <refname>strip_tags</refname>
@@ -17,10 +15,17 @@
   </methodsynopsis>
   <para>
    <function>strip_tags</function> tente de retourner la chaîne <parameter>string</parameter>
-   après avoir supprimé tous les octets nuls, toutes les balises PHP et HTML du code.
-   Elle génère des alertes si les balises sont incomplètes ou erronées. Elle utilise
-   le même moteur de recherche que <function>fgetss</function>.
+   après avoir supprimé tous les octets NUL, toutes les balises PHP et HTML du code.
+   Elle utilise le même automate de suppression des balises que la fonction
+   <function>fgetss</function>.
   </para>
+  <simpara>
+   Le contenu des balises PHP et des commentaires HTML est supprimé avec les
+   balises, tandis que le contenu des autres balises, comme
+   <literal>script</literal> ou <literal>style</literal>, est conservé.
+   Un <literal>&lt;</literal> suivi d'un caractère d'espacement blanc est
+   traité comme du texte plutôt que comme le début d'une balise.
+  </simpara>
  </refsect1>
 
  <refsect1 role="parameters">
@@ -38,24 +43,31 @@
     <varlistentry>
      <term><parameter>allowed_tags</parameter></term>
      <listitem>
-      <para>
+      <simpara>
        Il est possible d'utiliser ce paramètre optionnel pour spécifier les balises
        qui ne doivent pas être supprimées.
-       Elles sont soit fournies en tant que &string;, ou à partir de PHP 7.4.0, en
+       Elles sont soit fournies en tant que &string;, soit, à partir de PHP 7.4.0, en
        tant que &array;. Se référer aux exemples ci-dessous pour le format de
        ce paramètre.
-      </para>
+       Lorsqu'elles sont fournies en tant que chaîne, les balises doivent être
+       entourées de chevrons (par exemple,
+       <literal>'&lt;p&gt;&lt;a&gt;'</literal>) ; lorsqu'elles sont fournies en
+       tant que tableau, de simples noms de balises (par exemple,
+       <literal>['p', 'a']</literal>) peuvent être utilisés. Les noms de balises
+       sont comparés de manière insensible à la casse.
+      </simpara>
       <note>
        <para>
-        Les commentaires HTML et PHP sont également supprimés. Ce comportement
-        ne peut être modifié avec le paramètre <parameter>allowed_tags</parameter>.
+        Les commentaires HTML et les balises PHP sont également supprimés. Ce
+        comportement est codé en dur et ne peut être modifié avec le paramètre
+        <parameter>allowed_tags</parameter>.
        </para>
       </note>
       <note>
        <para>
         Les balises auto-fermantes XHTML sont ignorées et seules les balises qui
-        ne sont pas auto-fermantes doivent être utilisées dans la chaîne 
-        <parameter>allowed_tags</parameter>. Par exemple, pour autoriser à la fois 
+        ne sont pas auto-fermantes devraient être utilisées dans
+        <parameter>allowed_tags</parameter>. Par exemple, pour autoriser à la fois
         <literal>&lt;br&gt;</literal> et <literal>&lt;br/&gt;</literal>, il faut utiliser :
        </para>
        <informalexample>
@@ -102,7 +114,7 @@ strip_tags($input, '<br>');
       <row>
        <entry>7.4.0</entry>
        <entry>
-        <parameter>allowed_tags</parameter> accepte désormais un &array;.
+        <parameter>allowed_tags</parameter> accepte désormais aussi un &array;.
        </entry>
       </row>
      </tbody>
@@ -119,7 +131,7 @@ strip_tags($input, '<br>');
     <programlisting role="php">
 <![CDATA[
 <?php
-$text = '<p>Test paragraph.</p><!-- Comment --> <a href="#fragment">Other text</a>';
+$text = '<p>Paragraphe de test.</p><!-- Commentaire --> <a href="#fragment">Autre texte</a>';
 echo strip_tags($text);
 echo "\n";
 
@@ -134,8 +146,8 @@ echo strip_tags($text, '<p><a>');
     &example.outputs;
     <screen>
 <![CDATA[
-Test paragraph. Other text
-<p>Test paragraph.</p> <a href="#fragment">Other text</a>
+Paragraphe de test. Autre texte
+<p>Paragraphe de test.</p> <a href="#fragment">Autre texte</a>
 ]]>
     </screen>
    </example>
@@ -150,7 +162,7 @@ Test paragraph. Other text
     Utiliser des fonctions plus appropriées comme <function>htmlspecialchars</function>
     ou d'autres méthodes en fonction du contexte de la sortie.
    </para>
-  </warning> 
+  </warning>
   <warning>
    <para>
     Comme <function>strip_tags</function> ne valide pas le HTML,
@@ -163,13 +175,14 @@ Test paragraph. Other text
     <function>strip_tags</function> ne modifie pas les attributs des
     balises que l'on autorise via le paramètre <parameter>allowed_tags</parameter>,
     y compris les attributs <literal>style</literal> et <literal>onmouseover</literal>, que des
-    utilisateurs mal intentionnés peuvent utiliser.
+    utilisateurs mal intentionnés peuvent détourner en publiant du texte qui
+    sera affiché à d'autres utilisateurs.
    </para>
   </warning>
   <note>
    <para>
-    Les noms des balises dans le HTML d'entrée qui sont supérieurs à 1023 octets
-    de longueur seront traités comme invalides, suivant le paramètre
+    Les noms des balises dans le HTML d'entrée dont la longueur dépasse 1023 octets
+    seront traités comme invalides, quel que soit le paramètre
     <parameter>allowed_tags</parameter>.
    </para>
   </note>
