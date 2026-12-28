@@ -1,12 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: fcd9214294f88b05862a538c6dd94c7872420139 Maintainer: lacatoire Status: ready -->
-<!-- Reviewed: no -->
-
+<!-- EN-Revision: 0fca9da814b177b8bfb53f5d1e5dce6e55de4548 Maintainer: lacatoire Status: ready -->
 <refentry xml:id="function.imagecolormatch" xmlns="http://docbook.org/ns/docbook">
  <refnamediv>
   <refname>imagecolormatch</refname>
-  <refpurpose>Fait correspondre un peu plus les couleurs de la version palette d'une image
-   aux couleurs de sa version truecolor</refpurpose>
+  <refpurpose>Ajuste la palette d'une image pour correspondre à sa version en couleurs vraies</refpurpose>
  </refnamediv>
  <refsect1 role="description">
   &reftitle.description;
@@ -15,10 +12,16 @@
    <methodparam><type>GdImage</type><parameter>image1</parameter></methodparam>
    <methodparam><type>GdImage</type><parameter>image2</parameter></methodparam>
   </methodsynopsis>
-  <para>
-   Fait correspondre un peu plus les couleurs de la version palette d'une image
-   aux couleurs de sa version truecolor.
-  </para>
+  <simpara>
+   Remplace chaque couleur de la palette de <parameter>image2</parameter> par la
+   couleur moyenne des pixels de <parameter>image1</parameter> situés aux
+   positions où <parameter>image2</parameter> utilise cette couleur.
+  </simpara>
+  <simpara>
+   Seule la palette de <parameter>image2</parameter> est modifiée : ses pixels
+   conservent le même index de palette, et les couleurs de la palette qu'aucun
+   pixel n'utilise restent inchangées.
+  </simpara>
  </refsect1>
  <refsect1 role="parameters">
   &reftitle.parameters;
@@ -28,7 +31,7 @@
      <term><parameter>image1</parameter></term>
      <listitem>
       <para>
-       Un objet d'image truecolor.
+       Un objet image en couleurs vraies.
       </para>
      </listitem>
     </varlistentry>
@@ -36,7 +39,7 @@
      <term><parameter>image2</parameter></term>
      <listitem>
       <para>
-       Un objet image en palette pointant sur une image
+       Un objet image à palette pointant sur une image
        de même taille que <parameter>image1</parameter>.
       </para>
      </listitem>
@@ -51,6 +54,19 @@
   </para>
  </refsect1>
 
+ <refsect1 role="errors">
+  &reftitle.errors;
+  <simpara>
+   Lance une <exceptionname>ValueError</exceptionname> si :
+  </simpara>
+  <simplelist>
+   <member><parameter>image1</parameter> n'est pas une image en couleurs vraies</member>
+   <member><parameter>image2</parameter> n'est pas une image à palette</member>
+   <member><parameter>image1</parameter> et <parameter>image2</parameter> n'ont pas la même taille</member>
+   <member><parameter>image2</parameter> n'a aucune couleur allouée</member>
+  </simplelist>
+ </refsect1>
+
  <refsect1 role="changelog">
   &reftitle.changelog;
   <informaltable>
@@ -62,6 +78,15 @@
      </row>
     </thead>
     <tbody>
+     <row>
+      <entry>8.0.0</entry>
+      <entry>
+       Une <exceptionname>ValueError</exceptionname> est désormais lancée lorsque
+       les images ne sont pas du type ou de la taille attendus, ou lorsque
+       <parameter>image2</parameter> n'a aucune couleur allouée. Auparavant, une
+       <constant>E_WARNING</constant> était émise et &false; était retourné.
+      </entry>
+     </row>
      <row>
       <entry>8.0.0</entry>
       <entry>
@@ -82,29 +107,41 @@
    <programlisting role="php">
 <![CDATA[
 <?php
-// Définit l'image true color et la palette
-$im1 = imagecreatefrompng('./gdlogo.png');
-$im2 = imagecreate(imagesx($im1), imagesy($im1));
+$trueColorImage = imagecreatetruecolor(2, 1);
+imagesetpixel($trueColorImage, 0, 0, 0xFF0000);
+imagesetpixel($trueColorImage, 1, 0, 0x640000);
 
-// Ajout de quelques couleurs à $im2
-$colors   = Array();
-$colors[] = imagecolorallocate($im2, 255, 36, 74);
-$colors[] = imagecolorallocate($im2, 40, 0, 240);
-$colors[] = imagecolorallocate($im2, 82, 100, 255);
-$colors[] = imagecolorallocate($im2, 84, 63, 44);
+// Les deux pixels de l'image à palette utilisent sa seule couleur, le bleu
+$paletteImage = imagecreate(2, 1);
+imagecolorallocate($paletteImage, 0, 0, 255);
 
-// Fait correspondre ces couleurs avec l'image true color
-imagecolormatch($im1, $im2);
-?>
+imagecolormatch($trueColorImage, $paletteImage);
+
+// Le bleu est remplacé par la moyenne des deux rouges
+print_r(imagecolorsforindex($paletteImage, 0));
 ]]>
    </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+Array
+(
+    [red] => 177
+    [green] => 0
+    [blue] => 0
+    [alpha] => 0
+)
+]]>
+   </screen>
   </example>
  </refsect1>
 
  <refsect1 role="seealso">
   &reftitle.seealso;
   <simplelist>
+   <member><function>imagecolorset</function></member>
    <member><function>imagecreatetruecolor</function></member>
+   <member><function>imagetruecolortopalette</function></member>
   </simplelist>
  </refsect1>
 </refentry>

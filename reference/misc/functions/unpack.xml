@@ -1,8 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- $Revision$ -->
-<!-- EN-Revision: 5fabd07880ab15b0ad2cf7eb055c7c2b36d7120f Maintainer: yannick Status: ready -->
-<!-- Reviewed: yes -->
-
+<!-- EN-Revision: ed3f696bd6aa2ed51a468c129c9509299a870520 Maintainer: yannick Status: ready -->
 <refentry xml:id="function.unpack" xmlns="http://docbook.org/ns/docbook">
  <refnamediv>
   <refname>unpack</refname>
@@ -23,8 +20,8 @@
   </para>
   <para>
    Les données déconditionnées sont stockées dans un
-   tableau. Pour cela, il faut donner un nom à chaque
-   format utilisé et les séparer par des slash (/). Si
+   tableau associatif. Pour cela, il faut donner un nom à chaque
+   format utilisé et les séparer par des slashs (/). Si
    un argument de répétition est présent, alors chacune des
    clés du tableau aura un numéro de séquence derrière le
    nom fourni.
@@ -38,7 +35,7 @@
     </member>
     <member>
      Le code "A" supprime maintenant tous les espaces blancs ASCII finaux
-     (espace, tabulation, nouvelles lignes, retour à la ligne, et octets NULL).
+     (espaces, tabulations, nouvelles lignes, retours chariot et octets NULL).
     </member>
     <member>
      Le code "Z" a été ajouté pour les chaînes complétées par des caractères
@@ -58,6 +55,13 @@
       <para>
        Voir la fonction <function>pack</function> pour une explication des codes de format.
       </para>
+      <simpara>
+       À partir de PHP 8.6.0, les modificateurs de boutisme
+       <literal>&lt;</literal> et <literal>&gt;</literal> sont acceptés après
+       les mêmes codes de format que dans <function>pack</function>. Le
+       modificateur se place juste après le code de format, avant l'argument de
+       répétition et le nom, comme dans <literal>s&gt;2values</literal>.
+      </simpara>
      </listitem>
     </varlistentry>
     <varlistentry>
@@ -88,7 +92,15 @@
   </para>
  </refsect1>
 
- <refsect1 role="changelog"><!-- {{{ -->
+ <refsect1 role="errors">
+  &reftitle.errors;
+  <simpara>
+   Lance une <exceptionname>ValueError</exceptionname> si un modificateur de
+   boutisme est appliqué à un code de format qui n'en accepte pas.
+  </simpara>
+ </refsect1>
+
+ <refsect1 role="changelog">
   &reftitle.changelog;
   <para>
    <informaltable>
@@ -100,6 +112,19 @@
       </row>
      </thead>
      <tbody>
+      <row>
+       <entry>8.6.0</entry>
+       <entry>
+        Les modificateurs de boutisme <literal>&lt;</literal> et
+        <literal>&gt;</literal> sont désormais acceptés après les codes de
+        format <literal>s</literal>, <literal>S</literal>,
+        <literal>l</literal>, <literal>L</literal>, <literal>q</literal>,
+        <literal>Q</literal>, <literal>f</literal> et <literal>d</literal>. Un
+        <literal>&lt;</literal> ou <literal>&gt;</literal> qui suit directement
+        un code de format n'est plus lu comme le premier caractère du nom de
+        l'élément.
+       </entry>
+      </row>
       <row>
        <entry>7.2.0</entry>
        <entry>
@@ -116,7 +141,7 @@
     </tgroup>
    </informaltable>
   </para>
- </refsect1><!-- }}} -->
+ </refsect1>
 
  <refsect1 role="examples">
   &reftitle.examples;
@@ -149,13 +174,13 @@ Array
    <example>
     <title>Exemple avec <function>unpack</function> et un argument de répétition</title>
     <programlisting role="php">
- <![CDATA[
- <?php
+<![CDATA[
+<?php
 $binarydata = "\x04\x00\xa0\x00";
 $array = unpack("c2chars/nint", $binarydata);
 print_r($array);
 ?>
- ]]>
+]]>
      </programlisting>
      &example.outputs;
      <screen>
@@ -170,6 +195,28 @@ Array
      </screen>
     </example>
    </para>
+
+  <example>
+   <title>Exemple avec <function>unpack</function> et des modificateurs de boutisme</title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+$binarydata = "\x12\x34\x12\x34";
+$array = unpack("s>big/s<little", $binarydata);
+print_r($array);
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+Array
+(
+    [big] => 4660
+    [little] => 13330
+)
+]]>
+   </screen>
+  </example>
   </refsect1>
 
  <refsect1 role="notes">
@@ -178,10 +225,10 @@ Array
    <para>
     Il faut noter que PHP gère les valeurs en interne
     sous forme signée. Si on déconditionne
-    une valeur qui est aussi grande que la taille utilisée
-    en interne par PHP, le résultat se trouvera être
-    un nombre négatif, même s'il a été
-    déconditionné avec l'option <literal>" non signé "</literal>.
+    un grand entier long non signé de la même taille que les valeurs
+    stockées en interne par PHP, le résultat sera
+    un nombre négatif, même si un déconditionnement
+    non signé a été demandé.
    </para>
   </caution>
   <caution>
