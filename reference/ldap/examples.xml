@@ -1,60 +1,66 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: 010e4847d0fc63155f19aa867ce3ca4f62ddecc2 Maintainer: yannick Status: ready -->
+<!-- EN-Revision: c1369ddf59adfc67b5d4f19e0b2c78cfa435aacd Maintainer: yannick Status: ready -->
 <chapter xml:id="ldap.examples" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
  &reftitle.examples;
  <section xml:id="ldap.examples-basic">
   <title>Utilisation simple</title>
-  <para>
-   Lit les informations sur toutes les entrées dont le nom
+  <simpara>
+   Lit les informations sur toutes les entrées dont le nom de famille
    commence par "S" sur un serveur d'annuaire, puis affiche
    le nom et l'adresse email.
-  </para>
+  </simpara>
+  <simpara>
+   La séquence de base est <function>ldap_connect</function>,
+   <function>ldap_bind</function>, <function>ldap_search</function>,
+   <function>ldap_get_entries</function>, puis
+   <function>ldap_unbind</function>.
+  </simpara>
 
   <example>
    <title>Recherche avec LDAP</title>
    <programlisting role="php">
 <![CDATA[
 <?php
-// La séquence de base avec LDAP est connexion, liaison, recherche,
-// interprétation du résultat, déconnexion
 
-echo "<h3>Requête de test LDAP</h3>";
-echo "Connexion ...";
-$ds=ldap_connect("localhost");  // doit être un serveur LDAP valide !
-echo "Le résultat de la connexion est " . $ds . "<br />";
+// Ceci n'ouvre pas encore la connexion, elle est ouverte au premier besoin
+$ldap = ldap_connect('ldap://localhost');
+ldap_set_option($ldap, LDAP_OPT_PROTOCOL_VERSION, 3);
 
-if ($ds) {
-    echo "Liaison ...";
-    $r=ldap_bind($ds);     // connexion "anonyme", typiquement
-                           // pour un accès en lecture seule
-    echo "Le résultat de la liaison est " . $r . "<br />";
-
-    echo "Recherche de (sn=S*) ...";
-    // Recherche par nom de famille
-    $sr=ldap_search($ds, "o=My Company, c=US", "sn=S*");
-    echo "Le résultat de la recherche est " . $sr . "<br />";
-
-    echo "Le nombre d'entrées retournées est " . ldap_count_entries($ds, $sr) . "<br />";
-
-    echo "Lecture des entrées ...<p>";
-    $info = ldap_get_entries($ds, $sr);
-    echo "Données pour " . $info["count"] . " entrées retournées :<p>";
-
-    for ($i=0; $i<$info["count"]; $i++) {
-        echo "dn est : " . $info[$i]["dn"] . "<br />";
-        echo "première entrée cn : " . $info[$i]["cn"][0] . "<br />";
-        echo "première entrée email : " . $info[$i]["mail"][0] . "<br /><hr />";
-    }
-
-    echo "Fermeture de la connexion";
-    ldap_unbind($ds);
-
-} else {
-    echo "<h4>Impossible de se connecter au serveur LDAP</h4>";
+// Liaison anonyme, typiquement pour un accès en lecture seule
+if (!ldap_bind($ldap)) {
+    exit("Impossible de se lier au serveur LDAP\n");
 }
-?>
+
+$result = ldap_search($ldap, 'o=My Company,c=US', '(sn=S*)');
+$entries = ldap_get_entries($ldap, $result);
+
+echo $entries['count'], " entrées trouvées\n";
+
+for ($i = 0; $i < $entries['count']; $i++) {
+    echo "\n";
+    echo 'DN : ', $entries[$i]['dn'], "\n";
+    echo 'Nom : ', $entries[$i]['cn'][0], "\n";
+    // Les attributs qu'une entrée ne possède pas sont absents du tableau
+    echo 'Email : ', $entries[$i]['mail'][0] ?? 'aucun', "\n";
+}
+
+ldap_unbind($ldap);
 ]]>
    </programlisting>
+   &example.outputs.similar;
+   <screen>
+<![CDATA[
+2 entrées trouvées
+
+DN : cn=John Smith,o=My Company,c=US
+Nom : John Smith
+Email : john.smith@example.com
+
+DN : cn=Jane Stone,o=My Company,c=US
+Nom : Jane Stone
+Email : aucun
+]]>
+   </screen>
   </example>
  </section>
  <section xml:id="ldap.examples-controls">
@@ -64,7 +70,7 @@ if ($ds) {
   </para>
 
   <example>
-   <title>Lier avec des informations policy</title>
+   <title>Liaison avec les informations de politique de mot de passe</title>
    <programlisting role="php">
 <![CDATA[
 <?php
@@ -79,14 +85,14 @@ if ($ds) {
 
     if (ldap_parse_result($ds, $r, $errcode, $matcheddn, $errmsg, $referrals, $ctrls)) {
         if ($errcode != 0) {
-            die("Error: $errmsg ($errcode)");
+            die("Erreur : $errmsg ($errcode)");
         }
         if (isset($ctrls[LDAP_CONTROL_PASSWORDPOLICYRESPONSE])) {
             $value = $ctrls[LDAP_CONTROL_PASSWORDPOLICYRESPONSE]['value'];
             echo "Expire dans : ".$value['expire']." secondes\n";
             echo "Nombre d'authentifications restantes : ".$value['grace']."\n";
             if (isset($value['error'])) {
-                echo "Code d'erreur Policy : ".$value['error'];
+                echo "Code d'erreur de la politique : ".$value['error'];
             }
         }
     }
@@ -187,8 +193,8 @@ do {
     ldap_parse_result($link, $result, $errcode , $matcheddn , $errmsg , $referrals, $controls);
     // Pour garder l'exemple simple les erreurs ne sont pas testées
     $entries = ldap_get_entries($link, $result);
-    foreach ($entries as $entry) {
-        echo "cn: ".$entry['cn'][0]."\n";
+    for ($i = 0; $i < $entries['count']; $i++) {
+        echo "cn: ".$entries[$i]['cn'][0]."\n";
     }
     if (isset($controls[LDAP_CONTROL_PAGEDRESULTS]['value']['cookie'])) {
         // Il faut passer le cookie du dernier appel au prochain

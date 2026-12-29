@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: 99127c81711cec3b8addc8af2020ff7287f7e0fa Maintainer: yannick Status: ready -->
+<!-- EN-Revision: 1e03c6fa15d3db4143d1016b2b32cf2614fff5ee Maintainer: yannick Status: ready -->
 
  <reference xml:id="ref.pdo-firebird" xmlns="http://docbook.org/ns/docbook">
   <?phpdoc extension-membership="bundledexternal" ?>
@@ -168,6 +168,218 @@ SQLSTATE[HY000]: General error: -901 invalid transaction handle (expecting expli
      </screen>
     </example>
    </section>
+   <section xml:id="ref.pdo-firebird.types">
+    <title>Types de données</title>
+    <simpara>
+     Les valeurs des colonnes sont retournées avec les types PHP suivants :
+    </simpara>
+    <informaltable>
+     <tgroup cols="2">
+      <thead>
+       <row>
+        <entry>Type Firebird</entry>
+        <entry>Type PHP</entry>
+       </row>
+      </thead>
+      <tbody>
+       <row>
+        <entry><literal>SMALLINT</literal>, <literal>INTEGER</literal>, <literal>BIGINT</literal></entry>
+        <entry><type>int</type> (<literal>BIGINT</literal> est retourné sous forme de <type>string</type> sur les plateformes 32 bits)</entry>
+       </row>
+       <row>
+        <entry><literal>NUMERIC</literal>, <literal>DECIMAL</literal></entry>
+        <entry><type>string</type>, formatée avec l'échelle déclarée (par exemple <literal>"12.50"</literal> pour <literal>NUMERIC(9,2)</literal>).
+         Avec une échelle de 0, la valeur est retournée comme le type entier utilisé pour la stocker (<literal>SMALLINT</literal>, <literal>INTEGER</literal>, <literal>BIGINT</literal> ou <literal>INT128</literal>)</entry>
+       </row>
+       <row>
+        <entry><literal>FLOAT</literal>, <literal>DOUBLE PRECISION</literal></entry>
+        <entry><type>string</type></entry>
+       </row>
+       <row>
+        <entry><literal>BOOLEAN</literal></entry>
+        <entry><type>bool</type></entry>
+       </row>
+       <row>
+        <entry><literal>DATE</literal>, <literal>TIME</literal>, <literal>TIMESTAMP</literal></entry>
+        <entry><type>string</type>, formatée selon <constant>Pdo\Firebird::ATTR_DATE_FORMAT</constant>, <constant>Pdo\Firebird::ATTR_TIME_FORMAT</constant> et <constant>Pdo\Firebird::ATTR_TIMESTAMP_FORMAT</constant></entry>
+       </row>
+       <row>
+        <entry><literal>TIME WITH TIME ZONE</literal>, <literal>TIMESTAMP WITH TIME ZONE</literal></entry>
+        <entry><type>string</type>, formatée selon <constant>Pdo\Firebird::ATTR_TIME_FORMAT</constant> et <constant>Pdo\Firebird::ATTR_TIMESTAMP_FORMAT</constant>
+         et suivie du nom ou du décalage du fuseau horaire, par exemple
+         <literal>"2026-12-18 13:14:15 America/Sao_Paulo"</literal>.
+         La bibliothèque cliente utilise ICU pour décoder les noms de fuseaux
+         horaires ; si ICU n'est pas disponible sur le client, la valeur est
+         retournée en UTC, suivie de <literal>GMT*</literal></entry>
+       </row>
+       <row>
+        <entry><literal>INT128</literal>, <literal>NUMERIC</literal> et <literal>DECIMAL</literal> avec une précision supérieure à 18, <literal>DECFLOAT</literal></entry>
+        <entry><type>string</type></entry>
+       </row>
+       <row>
+        <entry><literal>CHAR</literal>, <literal>VARCHAR</literal></entry>
+        <entry><type>string</type> (les valeurs <literal>CHAR</literal> sont complétées par des espaces jusqu'à la longueur déclarée)</entry>
+       </row>
+       <row>
+        <entry><literal>BLOB</literal></entry>
+        <entry><type>string</type> ; la valeur entière est lue en mémoire</entry>
+       </row>
+      </tbody>
+     </tgroup>
+    </informaltable>
+    <simpara>
+     Dans les bases de données créées avec le dialecte 1, les colonnes
+     <literal>NUMERIC</literal> et <literal>DECIMAL</literal> dont la précision
+     est supérieure à 9 sont stockées en tant que
+     <literal>DOUBLE PRECISION</literal>. Leurs valeurs sont retournées sous
+     forme de chaînes formatées avec l'échelle déclarée ou, lorsque l'échelle
+     est 0, sous forme de chaînes formatées comme les valeurs
+     <literal>DOUBLE PRECISION</literal>.
+    </simpara>
+   </section>
+
+   <section xml:id="ref.pdo-firebird.notes">
+    <title>Notes sur le pilote</title>
+    <itemizedlist>
+     <listitem>
+      <simpara>
+       <methodname>PDO::lastInsertId</methodname> n'est pas supportée et échoue
+       avec le SQLSTATE <literal>IM001</literal>. Il faut utiliser
+       <literal>INSERT ... RETURNING</literal> pour obtenir les valeurs générées,
+       comme le montrent les exemples ci-dessous.
+      </simpara>
+     </listitem>
+     <listitem>
+      <simpara>
+       Firebird ne supporte que les paramètres positionnels, les paramètres
+       nommés (<literal>:name</literal>) sont donc réécrits en
+       <literal>?</literal> par le pilote. Les marqueurs de paramètres situés
+       dans les commentaires et les chaînes littérales sont ignorés, et les
+       paramètres nommés peuvent être utilisés dans la déclaration des paramètres
+       d'entrée de <literal>EXECUTE BLOCK</literal>.
+      </simpara>
+     </listitem>
+     <listitem>
+      <simpara>
+       Pour les erreurs retournées par les instructions, le deuxième élément de
+       <methodname>PDO::errorInfo</methodname> et de
+       <methodname>PDOStatement::errorInfo</methodname> est le
+       <literal>SQLCODE</literal> de Firebird. Lorsque la connexion échoue, le
+       code de la <exceptionname>PDOException</exceptionname> est le code
+       d'erreur Firebird (<literal>GDSCODE</literal>).
+      </simpara>
+     </listitem>
+     <listitem>
+      <simpara>
+       Le pilote supporte aussi les attributs génériques
+       <constant>PDO::ATTR_FETCH_TABLE_NAMES</constant>,
+       <constant>PDO::ATTR_SERVER_VERSION</constant>,
+       <constant>PDO::ATTR_SERVER_INFO</constant>,
+       <constant>PDO::ATTR_CLIENT_VERSION</constant>,
+       <constant>PDO::ATTR_CONNECTION_STATUS</constant>
+       et, pour les instructions, <constant>PDO::ATTR_CURSOR_NAME</constant>.
+      </simpara>
+     </listitem>
+    </itemizedlist>
+   </section>
+
+   <section xml:id="ref.pdo-firebird.examples">
+    <title>Exemples</title>
+    <example>
+     <title>Exécuter une requête préparée</title>
+     <simpara>
+      Les identifiants sans guillemets sont stockés en majuscules par Firebird,
+      les noms des colonnes du résultat sont donc en majuscules, sauf si
+      <constant>PDO::ATTR_CASE</constant> est défini.
+     </simpara>
+     <programlisting role="php">
+<![CDATA[
+<?php
+$stmt = $pdo->prepare('SELECT id, name FROM customers WHERE city = :city ORDER BY id');
+$stmt->execute(['city' => 'Lisbon']);
+
+foreach ($stmt as $row) {
+    echo $row['ID'], ': ', $row['NAME'], PHP_EOL;
+}
+?>
+]]>
+     </programlisting>
+     &example.outputs.similar;
+     <screen>
+<![CDATA[
+1: Alice
+3: Carol
+]]>
+     </screen>
+    </example>
+    <example>
+     <title>Obtenir les valeurs générées avec <literal>RETURNING</literal></title>
+     <programlisting role="php">
+<![CDATA[
+<?php
+$pdo->setAttribute(PDO::ATTR_CASE, PDO::CASE_LOWER);
+
+$stmt = $pdo->prepare('INSERT INTO customers (name, city) VALUES (?, ?) RETURNING id, name');
+$stmt->execute(['Dave', 'Faro']);
+var_dump($stmt->fetch(PDO::FETCH_ASSOC));
+?>
+]]>
+     </programlisting>
+     &example.outputs.similar;
+     <screen>
+<![CDATA[
+array(2) {
+  ["id"]=>
+  int(4)
+  ["name"]=>
+  string(4) "Dave"
+}
+]]>
+     </screen>
+    </example>
+    <example>
+     <title>Insérer un fichier dans une colonne <literal>BLOB</literal></title>
+     <programlisting role="php">
+<![CDATA[
+<?php
+$file = fopen('report.pdf', 'rb');
+
+$stmt = $pdo->prepare('INSERT INTO documents (name, content) VALUES (?, ?)');
+$stmt->bindValue(1, 'report.pdf');
+$stmt->bindParam(2, $file, PDO::PARAM_LOB);
+$stmt->execute();
+?>
+]]>
+     </programlisting>
+    </example>
+    <example>
+     <title>Compter les lignes affectées et gérer les erreurs</title>
+     <programlisting role="php">
+<![CDATA[
+<?php
+$count = $pdo->exec("UPDATE customers SET city = 'Lisboa' WHERE city = 'Lisbon'");
+var_dump($count);
+
+try {
+    // Viole la clé primaire
+    $pdo->exec('INSERT INTO orders (id, total) VALUES (1, 5)');
+} catch (PDOException $e) {
+    var_dump($e->getCode(), $e->errorInfo[1]);
+}
+?>
+]]>
+     </programlisting>
+     &example.outputs.similar;
+     <screen>
+<![CDATA[
+int(2)
+string(5) "23000"
+int(-803)
+]]>
+     </screen>
+    </example>
+   </section>
+
    &reference.pdo-firebird.configure;
    &reference.pdo-firebird.constants;
   </partintro>
@@ -194,17 +406,26 @@ SQLSTATE[HY000]: General error: -901 invalid transaction handle (expecting expli
       <varlistentry>
        <term><literal>dbname</literal></term>
        <listitem>
-        <para>
-         Le nom de la base de données.
-        </para>
+        <simpara>
+         La base de données à laquelle se connecter. La valeur est transmise telle
+         quelle à la bibliothèque cliente Firebird, toute chaîne de connexion
+         acceptée par celle-ci peut donc être utilisée : un chemin de fichier ou
+         un alias défini dans <filename>databases.conf</filename>, éventuellement
+         précédé d'un nom d'hôte et d'un port (<literal>host:</literal> ou
+         <literal>host/port:</literal>), ou une URL telle que
+         <literal>inet://host:port/database</literal>.
+        </simpara>
        </listitem>
       </varlistentry>
       <varlistentry>
        <term><literal>charset</literal></term>
        <listitem>
-        <para>
-         Le jeu de caractères.
-        </para>
+        <simpara>
+         Le jeu de caractères de la connexion, par exemple <literal>UTF8</literal>.
+         Le serveur convertit le texte entre le jeu de caractères de chaque
+         colonne et celui-ci. Le texte des colonnes déclarées avec le jeu de
+         caractères <literal>NONE</literal> est retourné inchangé.
+        </simpara>
        </listitem>
       </varlistentry>
       <varlistentry>
@@ -226,6 +447,24 @@ SQLSTATE[HY000]: General error: -901 invalid transaction handle (expecting expli
         </para>
        </listitem>
       </varlistentry>
+      <varlistentry>
+       <term><literal>user</literal></term>
+       <listitem>
+        <simpara>
+         Le nom d'utilisateur. Utilisé lorsque l'argument
+         <parameter>username</parameter> du constructeur est &null;.
+        </simpara>
+       </listitem>
+      </varlistentry>
+      <varlistentry>
+       <term><literal>password</literal></term>
+       <listitem>
+        <simpara>
+         Le mot de passe. Utilisé lorsque l'argument
+         <parameter>password</parameter> du constructeur est &null;.
+        </simpara>
+       </listitem>
+      </varlistentry>
      </variablelist>
     </para>
    </refsect1>
@@ -245,7 +484,7 @@ firebird:dbname=/path/to/DATABASE.FDB
       </para>
      </example>
      <example>
-      <title>Exemple avec un DSN PDO_FIREBIRD avec un port et un chemin</title>
+      <title>Exemple de DSN PDO_FIREBIRD avec un port et un chemin</title>
       <para>
        L'exemple suivant montre un DSN PDO_FIREBIRD pour la connexion
        à une base de données Firebird, en utilisant un nom d'hôte,
@@ -266,6 +505,21 @@ firebird:dbname=hostname/port:/path/to/DATABASE.FDB
        <programlisting>
 <![CDATA[
 firebird:dbname=localhost:/var/lib/firebird/2.5/data/employee.fdb
+]]>
+       </programlisting>
+      </para>
+     </example>
+     <example>
+      <title>Exemples de DSN PDO_FIREBIRD avec un alias et avec une URL</title>
+      <para>
+       Les exemples suivants se connectent à la base de données enregistrée sous
+       le nom <literal>employee</literal> dans <filename>databases.conf</filename>
+       sur le serveur <literal>dbhost</literal>, et à un fichier de base de
+       données en utilisant la syntaxe d'URL <literal>inet://</literal> :
+       <programlisting>
+<![CDATA[
+firebird:dbname=dbhost:employee;charset=UTF8
+firebird:dbname=inet://dbhost:3050//var/lib/firebird/data/test.fdb;charset=UTF8
 ]]>
        </programlisting>
       </para>
