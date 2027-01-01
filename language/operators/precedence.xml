@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: b8b1a761847385c5441a37f9954757646f73d29d Maintainer: lacatoire Status: ready -->
+<!-- EN-Revision: c68a6726c6f06dab15ded3079c03105f6e6d0aa7 Maintainer: lacatoire Status: ready -->
 <sect1 xml:id="language.operators.precedence">
  <title>La priorité des opérateurs</title>
  <titleabbrev>Priorité des opérateurs</titleabbrev>
  <para>
-  La priorité des opérateurs spécifie
-  l'ordre dans lequel les valeurs doivent être analysées.
+  La priorité d'un opérateur spécifie à quel point il lie "étroitement"
+  deux expressions entre elles.
   Par exemple, dans l'expression <literal>1 + 5 * 3</literal>, le résultat est
   <literal>16</literal> et non <literal>18</literal>, car la multiplication
   ("*") a une priorité supérieure par rapport à l'addition ("+").
@@ -336,6 +336,33 @@
  </para>
  <note>
   <simpara>
+   Bien que <literal>=</literal> ait une priorité inférieure à celle de
+   la plupart des autres opérateurs, PHP va tout de même exécuter des
+   expressions comme : <literal>if (!$a = foo())</literal>.
+   Dans cette situation, le résultat de <literal>foo()</literal>
+   sera placé dans la variable <varname>$a</varname>.
+  </simpara>
+  <simpara>
+   Cela est possible parce que le membre de gauche d'une affectation doit être
+   une variable : l'affectation est donc regroupée avec cette variable plutôt
+   qu'avec l'opérateur préfixe environnant, pourtant plus prioritaire. Il en va
+   de même pour les autres opérateurs préfixes prenant une expression comme
+   opérande, tels que <literal>clone</literal>, les opérateurs de transtypage,
+   <literal>@</literal> et <literal>~</literal> : par exemple,
+   <literal>clone $a = $b</literal> est interprété comme
+   <literal>clone ($a = $b)</literal>, et non <literal>(clone $a) = $b</literal>.
+  </simpara>
+  <simpara>
+   Les opérateurs binaires prenant une expression comme opérande de droite se
+   comportent de la même façon : <literal>$a &amp;&amp; $b = foo()</literal> est
+   interprété comme <literal>$a &amp;&amp; ($b = foo())</literal>. Le membre de
+   droite de l'affectation suit toujours le tableau des priorités :
+   <literal>!$a = foo() &amp;&amp; bar()</literal> est donc interprété comme
+   <literal>!($a = (foo() &amp;&amp; bar()))</literal>.
+  </simpara>
+ </note>
+ <note>
+  <simpara>
    Les opérateurs unaires partageant la même ligne que les opérateurs de
    transtypage (<literal>~</literal>, <literal>@</literal>, et les
    <literal>+</literal>/<literal>-</literal> unaires) sont prioritaires sur
@@ -461,25 +488,6 @@ x moins un est égal à 3, en tout cas j'espère
    </screen>
   </example>
  </para>
- <note>
-  <para>
-   Bien que <literal>=</literal> soit prioritaire sur
-   la plupart des opérateurs, PHP va tout de même exécuter des
-   expressions comme : <literal>if (!$a = foo())</literal>.
-   Dans cette situation, le résultat de <literal>foo()</literal>
-   sera placé dans la variable <varname>$a</varname>.
-  </para>
-  <simpara>
-   Cela est possible parce que le membre de gauche d'une affectation doit être
-   une variable : l'affectation est donc regroupée avec cette variable plutôt
-   qu'avec l'opérateur préfixe environnant, pourtant plus prioritaire. Il en va
-   de même pour les autres opérateurs préfixes prenant une expression comme
-   opérande, tels que <literal>clone</literal>, les opérateurs de transtypage,
-   <literal>@</literal> et <literal>~</literal> : par exemple,
-   <literal>clone $a = $b</literal> est interprété comme
-   <literal>clone ($a = $b)</literal>, et non <literal>(clone $a) = $b</literal>.
-  </simpara>
- </note>
  <sect2 role="changelog">
   &reftitle.changelog;
   <informaltable>
@@ -497,7 +505,7 @@ x moins un est égal à 3, en tout cas j'espère
        La concaténation de chaînes de caractères (<literal>.</literal>) a désormais
        une priorité moins élevée que l'addition/soustraction arithmétique
        (<literal>+</literal> et <literal>-</literal>) et les shifts bit-à-bit
-       gauche/droite (<literal>&lt;&lt;</literal> et <literal>&gt;&gt;</literal>);
+       gauche/droite (<literal>&lt;&lt;</literal> et <literal>&gt;&gt;</literal>) ;
        auparavant ceci avait la même priorité que <literal>+</literal> et <literal>-</literal>,
        et une priorité plus élevée que <literal>&lt;&lt;</literal> et <literal>&gt;&gt;</literal>.
       </entry>
@@ -513,8 +521,8 @@ x moins un est égal à 3, en tout cas j'espère
       <entry>7.4.0</entry>
       <entry>
        Dépendre de la priorité de la concaténation de chaînes de caractères
-       (<literal>.</literal>) relatif à l'addition/soustraction arithmétique
-       (<literal>+</literal> ou <literal>-</literal>) ou les shifts bit-à-bit
+       (<literal>.</literal>) par rapport à l'addition/soustraction arithmétique
+       (<literal>+</literal> ou <literal>-</literal>) ou aux shifts bit-à-bit
        gauche/droite (<literal>&lt;&lt;</literal> ou <literal>&gt;&gt;</literal>),
        c.-à-d. les utiliser ensemble dans une expression sans parenthèse, est obsolète.
       </entry>

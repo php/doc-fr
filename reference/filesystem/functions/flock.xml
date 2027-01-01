@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: 0baba6599fa96a354d01ce3592bee5d2d355e1ba Maintainer: lacatoire Status: ready -->
+<!-- EN-Revision: 5159c5f9daf2412ff4facfbd0f6628ca9533208e Maintainer: lacatoire Status: ready -->
 <refentry xml:id="function.flock" xmlns="http://docbook.org/ns/docbook">
  <refnamediv>
   <refname>flock</refname>
-  <refpurpose>Verrouille le fichier</refpurpose>
+  <refpurpose>Verrouillage consultatif et portable de fichiers</refpurpose>
  </refnamediv>
  
  <refsect1 role="description">
@@ -16,17 +16,18 @@
   </methodsynopsis>
   <para>
    <function>flock</function> permet de réaliser un système simple de
-   verrous écriture/lecture, qui peut être utilisé sur
-   n'importe quelle plate-forme (Unix et Windows compris).
+   verrous écriture/lecture, qui peut être utilisé sur pratiquement
+   n'importe quelle plate-forme (y compris la plupart des dérivés d'Unix
+   et même Windows).
   </para>
   <para>
    Le verrou est également levé avec <function>fclose</function>,
    ou quand <parameter>stream</parameter> est ramassé par le ramasse-miettes.
   </para>
   <para>
-   PHP dispose d'un système complet de verrouillage de fichiers.
-   Tous les programmes qui accèdent au fichier doivent utiliser la
-   même méthode de verrouillage pour qu'il soit efficace. Par
+   PHP dispose d'un système portable de verrouillage consultatif de
+   fichiers entiers : tous les programmes qui accèdent au fichier doivent
+   utiliser la même méthode de verrouillage pour qu'il soit efficace. Par
    défaut, cette fonction se bloquera tant que le verrou demandé
    ne sera pas acquis ; ce comportement peut être contrôlé avec l'option <constant>LOCK_NB</constant>
    dont se trouve la documentation ci-dessous.
@@ -93,6 +94,43 @@
    &return.success;
   </para>
  </refsect1>
+
+ <refsect1 role="errors">
+  &reftitle.errors;
+  <simpara>
+   Lève une <exceptionname>ValueError</exceptionname> si
+   <parameter>operation</parameter> n'inclut pas
+   <constant>LOCK_SH</constant>, <constant>LOCK_EX</constant> ou
+   <constant>LOCK_UN</constant>.
+  </simpara>
+ </refsect1>
+
+ <refsect1 role="changelog">
+  &reftitle.changelog;
+  <informaltable>
+   <tgroup cols="2">
+    <thead>
+     <row>
+      <entry>&Version;</entry>
+      <entry>&Description;</entry>
+     </row>
+    </thead>
+    <tbody>
+     <row>
+      <entry>8.0.0</entry>
+      <entry>
+       Lève désormais une <exceptionname>ValueError</exceptionname> si
+       <parameter>operation</parameter> n'inclut pas
+       <constant>LOCK_SH</constant>, <constant>LOCK_EX</constant> ou
+       <constant>LOCK_UN</constant>.
+       Auparavant, une <constant>E_WARNING</constant> était émise et &false;
+       était retourné.
+      </entry>
+     </row>
+    </tbody>
+   </tgroup>
+  </informaltable>
+ </refsect1>
  
  <refsect1 role="examples">
   &reftitle.examples;
@@ -109,7 +147,7 @@ if (flock($fp, LOCK_EX)) { // acquiert un verrou exclusif
     ftruncate($fp, 0);     // effacement du contenu
     rewind($fp);
     fwrite($fp, "Écrire dans un fichier\n");
-    fflush($fp);            // libère le contenu avant d'enlever le verrou
+    fflush($fp);            // envoie le contenu avant d'enlever le verrou
     flock($fp, LOCK_UN);    // Enlève le verrou
 } else {
     echo "Impossible de verrouiller le fichier !";
@@ -150,11 +188,12 @@ fclose($fp);
   &reftitle.notes;
   <note>
    <para>
-    <function>flock</function> utilise les verrous obligatoires sous Windows, qui sont
-    aussi supportés sur Linux et les systèmes dérivés de System V au moyen de l'appel
-    système fcntl(): si le fichier en question a le bit setgid positionné et le bit
-    de groupe vide. Sur Linux, le système de fichiers devra être monté avec l'option
-    mand pour que cela fonctionne.
+    <function>flock</function> utilise les verrous obligatoires au lieu des verrous
+    consultatifs sous Windows. Les verrous obligatoires sont aussi supportés sur
+    Linux et les systèmes dérivés de System V au moyen de l'appel système fcntl() :
+    si le fichier en question a le bit setgid positionné et le bit d'exécution du
+    groupe désactivé. Sur Linux, le système de fichiers devra être monté avec
+    l'option mand pour que cela fonctionne.
    </para>
   </note>
   <note>
@@ -167,7 +206,7 @@ fclose($fp);
   </note>
   <note>
    <simpara>
-    Ne devrait être utilisé que sur des ressources issues de <function>fopen</function>
+    Ne peut être utilisé que sur des ressources issues de <function>fopen</function>
     pour des fichiers locaux ou via le gestionnaire de flux personnalisé en définissant
     <function>streamWrapper::stream_lock</function>.
     À partir de PHP 8.5.0, peut aussi être utilisé sur des pointeurs de fichier
@@ -177,13 +216,13 @@ fclose($fp);
   <warning>
    <para>
     Assigner une autre valeur à l'argument <parameter>stream</parameter>
-    dans ce code libérera le verrou.
+    dans la suite du code libérera le verrou.
    </para>
   </warning>
   <warning>
    <para>
     Sur certains systèmes d'exploitation, <function>flock</function> est implémenté
-    au niveau processus. Lors de l'utilisation d'une API multithread, il y a un risque de
+    au niveau processus. Lors de l'utilisation d'une API serveur multithread, il y a un risque de
     ne pas pouvoir avoir confiance en <function>flock</function> pour protéger les
     fichiers contre d'autres scripts PHP qui fonctionnent en parallèle sur d'autres
     threads du même serveur.
@@ -213,12 +252,12 @@ shell_exec("php " . escapeshellarg(__FILE__) . " child");
   </warning>
   <note>
    <para>
-    Sur Windows, si la procédure de verrou ouvre un fichier une deuxième fois,
-    il ne peut pas accéder au fichier à travers ce gestionnaire jusqu'à ce que
-    le fichier soit déverrouillé.
+    Sur Windows, si le processus qui verrouille ouvre le fichier une deuxième fois,
+    il ne peut pas accéder au fichier à travers ce second gestionnaire
+    tant qu'il ne l'a pas déverrouillé.
    </para>
    <simpara>
-    Sur Windows, si vous essayez d'inclure avec <literal>require</literal> un fichier
+    Sur Windows, si l'on essaie d'inclure avec <literal>require</literal> un fichier
     verrouillé par <constant>LOCK_EX</constant>, cela échouera avec l'erreur :
     ErrorException: require(): Read of X bytes failed with errno=13 Permission denied
    </simpara>
